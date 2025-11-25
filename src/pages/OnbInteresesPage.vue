@@ -110,9 +110,9 @@ function irAlProfile() {
 </script>
 
 <style scoped>
-/* 🌌 Fondo general con gradiente suave y luces animadas */
+/* 🌌 Fondo general con la misma paleta que las otras pantallas */
 .intereses-page {
-  background: radial-gradient(circle at 20% 20%, #1a0033, #080018 80%);
+  background: radial-gradient(circle at 20% 20%, #19193b, #111836 80%);
   min-height: 100vh;
   color: white;
   font-family: "Poppins", sans-serif;
@@ -120,59 +120,78 @@ function irAlProfile() {
   overflow: hidden;
 }
 
+/* 🔴🟦 Óvalos de luz que se mueven por más zonas y un poco más rápido */
 .animated-bg::before,
 .animated-bg::after {
   content: "";
   position: absolute;
-  width: 500px;
-  height: 500px;
+  width: 640px;
+  height: 360px;
   border-radius: 50%;
   filter: blur(120px);
-  opacity: 0.4;
-  animation: float 18s ease-in-out infinite alternate;
+  opacity: 0.55;
+  animation: floatOvals 9s ease-in-out infinite alternate;
 }
+
 .animated-bg::before {
-  top: 10%;
-  left: 10%;
-  background: radial-gradient(circle, rgba(170, 70, 255, 0.8), transparent 70%);
+  top: -10%;
+  left: -20%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 107, 107, 0.95),
+    transparent 70%
+  );
 }
+
 .animated-bg::after {
-  bottom: 10%;
-  right: 10%;
-  background: radial-gradient(circle, rgba(60, 0, 255, 0.6), transparent 70%);
+  bottom: -15%;
+  right: -25%;
+  background: radial-gradient(
+    circle,
+    rgba(120, 170, 255, 0.95),
+    transparent 70%
+  );
 }
-@keyframes float {
+
+/* Más recorrido, cambia arriba/abajo y lados */
+@keyframes floatOvals {
   0% {
     transform: translate(0, 0) scale(1);
   }
+  25% {
+    transform: translate(80px, -60px) scale(1.05);
+  }
   50% {
-    transform: translate(40px, -40px) scale(1.05);
+    transform: translate(-60px, -100px) scale(1.08);
+  }
+  75% {
+    transform: translate(100px, 40px) scale(1.03);
   }
   100% {
-    transform: translate(-30px, 30px) scale(1);
+    transform: translate(-80px, 90px) scale(1);
   }
 }
 
-/* 💫 Card principal */
+/* 💫 Card principal con borde azul brillante suave */
 .intereses-card {
-  background: rgba(25, 20, 59, 0.65);
+  background: rgba(25, 25, 59, 0.85);
   border-radius: 22px;
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 0 40px rgba(150, 70, 255, 0.3);
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(120, 170, 255, 0.8);
+  box-shadow: 0 0 12px rgba(120, 170, 255, 0.5), 0 20px 40px rgba(0, 0, 0, 0.55);
 }
 
-/* ✨ Título */
+/* ✨ Título con colores de la app */
 .titulo-luminoso {
-  background: linear-gradient(90deg, #d2a8ff, #b86cff, #7e4dff);
+  background: linear-gradient(90deg, #ecf0f1, #ff6b6b, #b83a2d);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
-  text-shadow: 0 0 25px rgba(184, 58, 255, 0.6);
+  text-shadow: 0 0 18px rgba(255, 107, 107, 0.5);
 }
 
-/* 🧩 Tarjetas */
+/* 🧩 Tarjetas de categoría */
 .categoria-card {
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(255, 255, 255, 0.04);
   border-radius: 16px;
   transition: all 0.25s ease-in-out;
   border: 1px solid rgba(255, 255, 255, 0.12);
@@ -180,13 +199,14 @@ function irAlProfile() {
   min-height: 120px;
 }
 .categoria-card:hover {
-  box-shadow: 0 0 22px rgba(170, 60, 255, 0.4);
+  box-shadow: 0 0 18px rgba(120, 170, 255, 0.7);
+  border-color: rgba(120, 170, 255, 0.9);
   transform: translateY(-3px);
 }
 .categoria-card.seleccionada {
-  background: linear-gradient(145deg, #7a00ff, #b060ff);
-  box-shadow: 0 0 25px rgba(184, 58, 255, 0.6);
-  border-color: rgba(255, 255, 255, 0.25);
+  background: linear-gradient(145deg, #b83a2d, #ff6b6b);
+  box-shadow: 0 0 22px rgba(120, 170, 255, 0.8), 0 12px 30px rgba(0, 0, 0, 0.6);
+  border-color: rgba(120, 170, 255, 1);
 }
 
 /* 🧭 Botones */
@@ -194,18 +214,31 @@ function irAlProfile() {
   font-size: 15px;
   text-transform: uppercase;
 }
+
+/* 🔶 Botón Continuar naranja como los otros */
 .boton-continuar {
   font-size: 15px;
   text-transform: uppercase;
   font-weight: 700;
   border-radius: 12px;
   padding: 10px 26px;
-  background: linear-gradient(90deg, #8a2eff, #5e00c9);
-  box-shadow: 0 4px 18px rgba(160, 60, 255, 0.5);
+  background: linear-gradient(135deg, #ffb347, #ff8c1a);
+  box-shadow: 0 4px 18px rgba(255, 140, 26, 0.6);
   color: white;
 }
 .boton-continuar:hover {
   transform: translateY(-2px);
-  box-shadow: 0 6px 25px rgba(184, 58, 255, 0.7);
+  box-shadow: 0 6px 24px rgba(255, 140, 26, 0.9);
+}
+.boton-continuar:disabled {
+  opacity: 0.6;
+  box-shadow: none;
+}
+
+/* Responsivo */
+@media (max-width: 768px) {
+  .intereses-card {
+    padding: 1.5rem !important;
+  }
 }
 </style>

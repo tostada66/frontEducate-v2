@@ -4,7 +4,7 @@
       <!-- 🌈 ENCABEZADO -->
       <q-card-section class="text-center encabezado-profesor q-mb-md">
         <div
-          class="text-h4 text-bold text-white flex flex-center items-center justify-center"
+          class="text-h4 text-bold encabezado-titulo flex flex-center items-center justify-center"
         >
           <q-icon name="school" class="q-mr-sm" size="36px" />
           {{
@@ -49,10 +49,10 @@
 
           <q-btn
             v-if="editMode && !modoSoloVista && !modoAprobacion"
-            class="q-mt-sm full-width boton-glow"
+            class="q-mt-sm full-width btn-foto"
             label="Cambiar foto"
-            color="deep-purple-5"
-            glossy
+            color="white"
+            text-color="primary"
             size="sm"
             @click="pickFile"
           />
@@ -251,8 +251,7 @@
             v-if="!editMode"
             label="Editar perfil"
             class="boton-glow"
-            color="deep-purple-6"
-            glossy
+            color="orange"
             icon="edit"
             @click="editMode = true"
           />
@@ -260,8 +259,7 @@
             v-if="editMode"
             label="Guardar cambios"
             class="boton-glow"
-            color="green-6"
-            glossy
+            color="orange"
             icon="save"
             :loading="loading"
             @click="updateProfile"
@@ -280,7 +278,6 @@
           <q-btn
             color="green-6"
             class="boton-glow"
-            glossy
             label="Aprobar"
             icon="check"
             @click="cambiarEstado('aprobado')"
@@ -288,7 +285,6 @@
           <q-btn
             color="red-6"
             class="boton-glow"
-            glossy
             label="Rechazar"
             icon="close"
             @click="cambiarEstado('rechazado')"
@@ -423,169 +419,202 @@ async function cambiarEstado(estado) {
 </script>
 
 <style scoped>
-/* 🌌 Fondo general */
+/* 🌌 Fondo general tipo estudiante/profesor */
 .perfil-profesor-page {
-  position: relative;
-  background: radial-gradient(circle at 25% 25%, #1a0033, #0d001a 90%);
+  background: radial-gradient(circle at 20% 20%, #19193b, #111836 80%);
   min-height: 100vh;
-  font-family: "Poppins", "Segoe UI", sans-serif;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
   overflow: hidden;
 }
 
-/* 🌈 Degradado suave de fondo animado */
+/* Triángulos de luz animados */
 .perfil-profesor-page::before,
 .perfil-profesor-page::after {
   content: "";
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(160px);
-  opacity: 0.3;
-  animation: auroraFlow 22s ease-in-out infinite alternate;
+  position: fixed;
+  width: 520px;
+  height: 520px;
+  background: linear-gradient(135deg, rgba(184, 58, 45, 1), transparent);
+  clip-path: polygon(50% 0, 0 100%, 100% 100%);
+  opacity: 0.45;
+  filter: blur(10px);
+  z-index: 1;
+  animation: triMove 7s ease-in-out infinite alternate;
+  box-shadow: 0 0 55px rgba(184, 58, 45, 0.9);
 }
-.perfil-profesor-page::before {
-  width: 600px;
-  height: 600px;
-  top: 10%;
-  left: 10%;
-  background: radial-gradient(
-    circle,
-    rgba(255, 200, 255, 0.9),
-    transparent 70%
-  );
-}
+
 .perfil-profesor-page::after {
-  width: 700px;
-  height: 700px;
-  bottom: 15%;
-  right: 10%;
-  background: radial-gradient(
-    circle,
-    rgba(190, 120, 255, 0.8),
-    transparent 70%
-  );
+  background: linear-gradient(135deg, rgba(120, 170, 255, 1), transparent);
+  top: auto;
+  bottom: -20%;
+  right: -25%;
+  left: auto;
+  animation: triMove2 7s ease-in-out infinite alternate;
+  opacity: 0.55;
+  box-shadow: 0 0 70px rgba(120, 170, 255, 1);
 }
-@keyframes auroraFlow {
+
+@keyframes triMove {
   0% {
-    transform: translateY(0px);
+    top: -30%;
+    left: -25%;
+    transform: translate(0, 0) rotate(0deg);
+  }
+  25% {
+    top: -10%;
+    left: 10%;
+    transform: translate(20px, -10px) rotate(15deg);
+  }
+  50% {
+    top: 5%;
+    left: 40%;
+    transform: translate(-20px, 10px) rotate(30deg);
+  }
+  75% {
+    top: -15%;
+    left: 60%;
+    transform: translate(10px, -15px) rotate(20deg);
   }
   100% {
-    transform: translateY(30px);
+    top: -30%;
+    left: 80%;
+    transform: translate(-15px, 20px) rotate(35deg);
   }
 }
 
-/* 🎴 Tarjeta principal */
+@keyframes triMove2 {
+  0% {
+    bottom: -25%;
+    right: -30%;
+    transform: translate(0, 0) rotate(0deg);
+  }
+  25% {
+    bottom: -5%;
+    right: 0%;
+    transform: translate(-15px, 10px) rotate(-20deg);
+  }
+  50% {
+    bottom: 15%;
+    right: 20%;
+    transform: translate(20px, -10px) rotate(-35deg);
+  }
+  75% {
+    bottom: 0%;
+    right: 40%;
+    transform: translate(-10px, 5px) rotate(-25deg);
+  }
+  100% {
+    bottom: -20%;
+    right: 60%;
+    transform: translate(15px, -15px) rotate(-40deg);
+  }
+}
+
+/* 💙 Card tipo glass como la de estudiante */
 .perfil-card-profesor {
-  background: linear-gradient(145deg, #6c1aff, #9c27b0, #c653ff);
-  border-radius: 22px;
+  position: relative;
+  z-index: 2;
+  background: rgba(25, 25, 59, 0.9);
+  border-radius: 20px;
   width: 100%;
-  max-width: 1000px;
+  max-width: 850px;
   color: white;
-  box-shadow: 0 0 50px rgba(200, 100, 255, 0.45);
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  backdrop-filter: blur(18px) saturate(150%);
+  box-shadow: 0 24px 45px rgba(0, 0, 0, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(18px);
+  transition: 0.3s ease;
+  font-size: 1.02rem;
 }
 
-/* 🌟 Encabezado */
+/* ✨ Encabezado */
 .encabezado-profesor {
-  background: rgba(255, 255, 255, 0.1);
   border-radius: 16px;
-  box-shadow: inset 0 0 20px rgba(255, 255, 255, 0.25);
-  text-shadow: 0 0 20px #ffffff;
-  padding: 1.3rem;
-}
-.encabezado-profesor .text-h4 {
-  font-size: 2.3rem;
-  font-weight: 900;
-  color: #ffffff;
-  letter-spacing: 0.8px;
-}
-.encabezado-profesor .text-subtitle2 {
-  font-size: 1.1rem;
-  font-weight: 600;
-  opacity: 1;
-  color: #ffffff;
+  padding: 1.4rem 1rem;
+  background: linear-gradient(
+    120deg,
+    rgba(25, 25, 59, 0.9),
+    rgba(184, 58, 45, 0.7)
+  );
+  box-shadow: 0 0 20px rgba(255, 107, 107, 0.4);
 }
 
-/* 🧊 Avatar */
+/* Texto del título con degradado */
+.encabezado-titulo {
+  background: linear-gradient(90deg, #ecf0f1, #ff6b6b, #b83a2d);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  text-shadow: 0 0 14px rgba(255, 107, 107, 0.6);
+}
+
+/* 🟣 Avatar */
 .avatar-brillante-prof {
-  background: radial-gradient(circle, #ffffff, #ece2ff);
-  color: #5e17eb;
+  background: linear-gradient(135deg, #b83a2d, #ff6b6b);
+  color: #ffffff;
   border: 3px solid rgba(255, 255, 255, 0.9);
-  box-shadow: 0 0 60px #ffffff;
-  font-size: 46px;
-  font-weight: 900;
-  transition: transform 0.3s ease;
-}
-.avatar-brillante-prof:hover {
-  transform: scale(1.05);
-  box-shadow: 0 0 80px #ffffff;
+  box-shadow: 0 0 25px rgba(255, 140, 140, 0.7);
+  font-size: 48px;
+  font-weight: bold;
 }
 
-/* 📘 Subtítulos */
-.text-subtitle2 {
-  font-size: 1.4rem;
-  font-weight: 900;
-  letter-spacing: 0.6px;
-  color: #fff;
-  text-shadow: 0 0 15px rgba(255, 255, 255, 0.7);
+/* Botón foto */
+.btn-foto {
+  border-radius: 10px;
 }
 
-/* ✨ Inputs */
-:deep(.q-field__control) {
-  background: rgba(255, 255, 255, 0.18);
+/* Inputs estilo estudiante/profesor */
+.perfil-card-profesor :deep(.q-field__control) {
+  background: rgba(255, 255, 255, 0.06) !important;
   border-radius: 12px !important;
-  color: #ffffff !important;
-  font-size: 1.2rem !important;
-  font-weight: 800 !important;
-  box-shadow: inset 0 0 10px rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.45);
   transition: all 0.25s ease;
 }
-:deep(.q-field__control:hover) {
-  background: rgba(255, 255, 255, 0.22);
-  box-shadow: 0 0 15px rgba(255, 255, 255, 0.35),
-    inset 0 0 10px rgba(255, 255, 255, 0.2);
+
+.perfil-card-profesor :deep(.q-field--focused .q-field__control) {
+  border-color: #ff6b6b !important;
+  background: rgba(255, 255, 255, 0.12) !important;
+  box-shadow: 0 0 18px rgba(255, 107, 107, 0.5);
 }
 
-/* 🔹 Foco */
-:deep(.q-field--focused .q-field__control) {
-  background: rgba(255, 255, 255, 0.3);
-  box-shadow: 0 0 25px rgba(255, 255, 255, 0.5),
-    inset 0 0 10px rgba(255, 255, 255, 0.25);
-  animation: pulseGlow 1.5s ease-in-out infinite alternate;
-}
-@keyframes pulseGlow {
-  0% {
-    box-shadow: 0 0 25px rgba(255, 255, 255, 0.4);
-  }
-  100% {
-    box-shadow: 0 0 40px rgba(255, 255, 255, 0.6);
-  }
+.perfil-card-profesor :deep(.q-field__label) {
+  color: #ecf0f1 !important;
+  font-weight: 600;
 }
 
-/* 🔹 Etiquetas */
-:deep(.q-field__label) {
+.perfil-card-profesor :deep(.q-field__native),
+.perfil-card-profesor :deep(.q-field__input) {
   color: #ffffff !important;
-  font-weight: 900;
-  font-size: 1.05rem;
-  letter-spacing: 0.5px;
+  font-size: 1rem;
 }
 
-/* 🔹 Texto interno */
-:deep(input),
-:deep(textarea) {
+/* 💾 Botones principales tipo CTA naranja */
+.boton-glow {
+  font-weight: 700;
+  font-size: 1rem;
+  border-radius: 12px;
+  padding: 10px 24px;
   color: #ffffff !important;
-  font-weight: 900 !important;
-  font-size: 1.25rem !important;
+  background: linear-gradient(135deg, #ffb347, #ff8c1a) !important;
+  box-shadow: 0 0 24px rgba(255, 140, 26, 0.7);
+  transition: 0.25s;
+}
+.boton-glow:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 0 32px rgba(255, 140, 26, 0.95);
 }
 
-/* ✨ Botones */
-:deep(.q-btn) {
-  font-weight: 800 !important;
-  letter-spacing: 0.4px;
-  color: #fff !important;
-  text-shadow: 0 0 10px rgba(255, 255, 255, 0.7);
+/* 🧩 Secciones internas */
+.perfil-card-profesor .q-card-section {
+  background: rgba(255, 255, 255, 0.02);
+  border-radius: 14px;
+  margin-bottom: 12px;
 }
+
 .q-separator {
-  opacity: 0.25;
+  opacity: 0.2;
 }
 </style>

@@ -1,5 +1,5 @@
 <template>
-  <q-page class="q-pa-md bg-grey-2">
+  <q-page class="licencia-page q-pa-md">
     <!-- 🧑‍🏫 Encabezado -->
     <div class="titulo-licencia q-mb-md">Mis Cursos y Estado de Licencia</div>
 
@@ -12,6 +12,7 @@
         glossy
         spread
         rounded
+        class="toggle-licencia"
         :options="[
           { label: 'Todos', value: 'todos' },
           { label: 'Borrador', value: 'borrador' },
@@ -31,7 +32,7 @@
     <!-- Sin cursos -->
     <div
       v-if="!loading && cursosFiltrados.length === 0"
-      class="text-grey text-center q-mt-xl"
+      class="text-grey-4 text-center q-mt-xl"
     >
       No se encontraron cursos para este estado.
     </div>
@@ -43,7 +44,7 @@
         :key="curso.idcurso"
         class="col-12 col-md-6 col-lg-4"
       >
-        <q-card bordered class="shadow-3 bg-white hover-card">
+        <q-card bordered class="shadow-4 hover-card licencia-card">
           <!-- Imagen -->
           <div class="curso-img-container">
             <img :src="fixUrlCurso(curso)" class="curso-img" />
@@ -63,21 +64,11 @@
           <q-card-section>
             <!-- Título del curso -->
             <div class="curso-titulo-card q-mb-xs">
-              <q-icon
-                name="menu_book"
-                size="20px"
-                class="q-mr-sm text-primary"
-              />
               <span>Curso: {{ curso.nombre }}</span>
             </div>
 
             <!-- Categoría -->
             <div class="detalle-linea">
-              <q-icon
-                name="category"
-                size="18px"
-                class="q-mr-xs text-primary"
-              />
               <span class="detalle-label">Categoría:</span>
               <span class="detalle-value">
                 {{ curso.categoria?.nombre || "Sin categoría" }}
@@ -86,11 +77,6 @@
 
             <!-- Clases -->
             <div class="detalle-linea">
-              <q-icon
-                name="play_lesson"
-                size="18px"
-                class="q-mr-xs text-primary"
-              />
               <span class="detalle-label">Clases:</span>
               <span class="detalle-value">
                 {{ curso.num_clases || 0 }}
@@ -102,11 +88,6 @@
               class="detalle-linea"
               v-if="curso.duracion_total || curso.duracion_estimada"
             >
-              <q-icon
-                name="schedule"
-                size="18px"
-                class="q-mr-xs text-primary"
-              />
               <span class="detalle-label">Duración:</span>
               <span class="detalle-value">
                 {{
@@ -119,30 +100,33 @@
           </q-card-section>
 
           <!-- Acciones -->
-          <q-separator />
-          <q-card-actions align="right" class="q-gutter-sm">
+          <q-separator dark />
+          <q-card-actions align="right" class="q-gutter-sm acciones-card">
             <q-btn
-              color="teal"
+              color="teal-4"
               icon="visibility"
               label="Ver curso"
               dense
+              class="btn-accion"
               @click="verCurso(curso)"
             />
 
             <!-- 🟡 Borrador -->
             <template v-if="curso.estado === 'borrador'">
               <q-btn
-                color="primary"
+                color="amber-5"
                 icon="edit"
                 label="Editar"
                 dense
+                class="btn-accion"
                 @click="editarCurso(curso)"
               />
               <q-btn
-                color="positive"
+                color="orange-5"
                 icon="send"
                 label="Enviar a revisión"
                 dense
+                class="btn-accion"
                 @click="enviarRevision(curso)"
               />
             </template>
@@ -150,21 +134,23 @@
             <!-- 🔵 En revisión -->
             <template v-else-if="curso.estado === 'en_revision'">
               <q-btn
-                color="blue"
+                color="blue-5"
                 icon="hourglass_top"
                 label="En revisión"
                 flat
                 disable
+                class="btn-accion"
               />
             </template>
 
             <!-- 🟠 Oferta Enviada -->
             <template v-else-if="curso.estado === 'oferta_enviada'">
               <q-btn
-                color="orange"
+                color="deep-orange-4"
                 icon="visibility"
                 label="Ver oferta"
                 dense
+                class="btn-accion"
                 @click="verOferta(curso)"
               />
             </template>
@@ -172,21 +158,23 @@
             <!-- 🟢 Publicado -->
             <template v-else-if="curso.estado === 'publicado'">
               <q-btn
-                color="secondary"
+                color="green-5"
                 icon="school"
                 label="Publicado"
                 flat
                 disable
+                class="btn-accion"
               />
             </template>
 
             <!-- 🔴 Rechazado -->
             <template v-else-if="curso.estado === 'rechazado'">
               <q-btn
-                color="amber"
+                color="red-5"
                 icon="send"
                 label="Volver a enviar"
                 dense
+                class="btn-accion"
                 @click="volverAEnviar(curso)"
               />
             </template>
@@ -194,10 +182,11 @@
             <!-- 💬 Mostrar botón de comentarios si existen observaciones -->
             <q-btn
               v-if="curso.tieneObservaciones"
-              color="info"
+              color="indigo-4"
               icon="comment"
               label="Ver comentarios"
               dense
+              class="btn-accion"
               @click="verComentarios(curso)"
             />
           </q-card-actions>
@@ -596,11 +585,107 @@ onMounted(loadCursos);
 </script>
 
 <style scoped>
+/* 🌌 Fondo general igual al dashboard */
+.licencia-page {
+  min-height: 100vh;
+  background: radial-gradient(circle at 20% 20%, #19193b, #111836 80%);
+  position: relative;
+  overflow: hidden;
+}
+
+/* blobs / triángulos de luz */
+.licencia-page::before,
+.licencia-page::after {
+  content: "";
+  position: fixed;
+  width: 480px;
+  height: 480px;
+  border-radius: 50%;
+  filter: blur(18px);
+  opacity: 0.42;
+  mix-blend-mode: screen;
+  pointer-events: none;
+  z-index: 0;
+  animation: licenciaGlow 20s ease-in-out infinite alternate;
+}
+.licencia-page::before {
+  top: -18%;
+  left: -15%;
+  background: radial-gradient(circle, rgba(184, 58, 45, 1), transparent 65%);
+}
+.licencia-page::after {
+  bottom: -18%;
+  right: -15%;
+  background: radial-gradient(
+    circle,
+    rgba(120, 170, 255, 0.9),
+    transparent 65%
+  );
+  animation-duration: 24s;
+}
+@keyframes licenciaGlow {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(35px, -25px, 0) scale(1.05);
+  }
+  100% {
+    transform: translate3d(-30px, 30px, 0) scale(1.02);
+  }
+}
+
+/* Título con degradado como el dashboard */
 .titulo-licencia {
   font-size: 2rem;
-  font-weight: 700;
-  color: #1565c0;
+  font-weight: 800;
   text-align: center;
+  background: linear-gradient(90deg, #ecf0f1, #ffb347, #ff6b6b, #b83a2d);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  text-shadow: 0 0 14px rgba(0, 0, 0, 0.7);
+  position: relative;
+  z-index: 2;
+}
+
+/* Toggle de estados tipo píldora */
+.toggle-licencia {
+  position: relative;
+  z-index: 2;
+  background: rgba(25, 25, 59, 0.95);
+  border-radius: 999px;
+  padding: 4px;
+  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.7);
+}
+.toggle-licencia :deep(.q-btn-toggle__content) {
+  border-radius: 999px;
+}
+.toggle-licencia :deep(.q-btn) {
+  border-radius: 999px !important;
+  text-transform: none;
+  font-weight: 600;
+  font-size: 0.82rem;
+}
+
+/* Card de cursos estilo glass */
+.licencia-card {
+  background: rgba(25, 25, 59, 0.96);
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #ecf0f1;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
+  position: relative;
+  z-index: 2;
+}
+
+/* Card hover */
+.hover-card {
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.hover-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.85);
 }
 
 /* Imagen de curso */
@@ -609,7 +694,7 @@ onMounted(loadCursos);
   width: 100%;
   height: 150px;
   overflow: hidden;
-  border-bottom: 1px solid #ddd;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 .curso-img {
   width: 100%;
@@ -622,24 +707,16 @@ onMounted(loadCursos);
   left: 10px;
 }
 .estado-badge {
-  font-size: 0.8rem;
-  padding: 4px 8px;
-}
-
-/* Card hover */
-.hover-card {
-  transition: transform 0.2s, box-shadow 0.2s;
-}
-.hover-card:hover {
-  transform: translateY(-6px);
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.12);
+  font-size: 0.78rem;
+  padding: 4px 10px;
+  border-radius: 999px;
 }
 
 /* Info del curso */
 .curso-titulo-card {
-  font-size: 1.15rem;
+  font-size: 1.1rem;
   font-weight: 700;
-  color: #1a237e;
+  color: #ffffff;
   display: flex;
   align-items: center;
 }
@@ -655,13 +732,22 @@ onMounted(loadCursos);
 }
 .detalle-label {
   font-weight: 600;
-  font-size: 0.98rem;
-  color: #37474f;
+  font-size: 0.95rem;
+  color: #f1f1f1;
   margin-right: 4px;
 }
 .detalle-value {
-  font-size: 0.98rem;
-  color: #455a64;
+  font-size: 0.95rem;
+  color: #d0d7ff;
+}
+
+/* acciones */
+.acciones-card {
+  background: rgba(0, 0, 0, 0.2);
+}
+.btn-accion {
+  border-radius: 999px;
+  font-weight: 600;
 }
 
 /* Observaciones */

@@ -1,366 +1,342 @@
 <template>
-  <q-page class="q-pa-md cursos-page">
-    <!-- 🔹 Encabezado -->
-    <div class="row items-center q-mb-md">
-      <q-btn
-        color="secondary"
-        icon="arrow_back"
-        label="Volver al dashboard"
-        @click="goDashboard"
-      />
+  <q-page class="cursos-page q-pa-lg">
+    <!-- 🌌 Fondo animado tipo dashboard -->
+    <div class="dashboard-animated-bg">
+      <div class="oval oval-1"></div>
+      <div class="oval oval-2"></div>
+      <div class="oval oval-3"></div>
+      <div class="oval oval-4"></div>
+      <div class="oval oval-5"></div>
+    </div>
 
-      <q-space />
+    <div class="cursos-content">
+      <!-- 🔹 Encabezado -->
+      <div class="row items-center q-mb-md encabezado-cursos">
+        <q-btn
+          color="secondary"
+          icon="arrow_back"
+          label="Volver al dashboard"
+          class="btn-volver"
+          @click="goDashboard"
+        />
 
-      <div class="titulo-gestion">
-        {{ auth.isAdmin ? "Gestión de Cursos" : "Mis Cursos" }}
+        <q-space />
+
+        <div class="titulo-gestion">
+          {{ auth.isAdmin ? "Gestión de Cursos" : "Mis Cursos" }}
+        </div>
+
+        <q-space />
+
+        <div class="row items-center q-gutter-sm">
+          <!-- ✅ Excel para ambos -->
+          <q-btn
+            color="green-5"
+            glossy
+            icon="file_download"
+            label="Exportar Excel"
+            class="btn-excel"
+            @click="exportToExcel"
+          />
+
+          <!-- Solo profesor puede crear -->
+          <q-btn
+            v-if="auth.isProfessor"
+            color="primary"
+            icon="add"
+            label="Nuevo curso"
+            class="btn-nuevo"
+            @click="$router.push({ name: 'cursos-create' })"
+          />
+        </div>
       </div>
 
-      <q-space />
-
-      <div class="row items-center q-gutter-sm">
-        <!-- ✅ Excel para ambos -->
-        <q-btn
-          color="green-5"
+      <!-- 🔘 Selector de vista centrado -->
+      <div class="row justify-center q-mb-xl toggle-wrapper">
+        <q-btn-toggle
+          v-model="modoVista"
+          :options="[
+            { label: 'Catálogo', value: 'catalogo' },
+            { label: 'Tabla', value: 'tabla' },
+          ]"
+          class="toggle-vista"
+          rounded
+          unelevated
           glossy
-          icon="file_download"
-          label="Exportar Excel"
-          @click="exportToExcel"
-        />
-
-        <!-- Solo profesor puede crear -->
-        <q-btn
-          v-if="auth.isProfessor"
-          color="primary"
-          icon="add"
-          label="Nuevo curso"
-          @click="$router.push({ name: 'cursos-create' })"
         />
       </div>
-    </div>
 
-    <!-- 🔘 Selector de vista centrado -->
-    <div class="row justify-center q-mb-xl">
-      <q-btn-toggle
-        v-model="modoVista"
-        :options="[
-          { label: 'Catálogo', value: 'catalogo', icon: 'grid_view' },
-          { label: 'Tabla', value: 'tabla', icon: 'table_chart' },
-        ]"
-        color="primary"
-        rounded
-        unelevated
-        dense
-        toggle-color="primary"
-        glossy
-      />
-    </div>
+      <!-- 🔹 Filtros (MISMO ESTILO QUE DASHBOARD ESTUDIANTE) -->
+      <q-card flat class="q-pa-md q-mb-xl bg-filtros">
+        <div class="row q-col-gutter-md">
+          <div class="col-12 col-md-3">
+            <q-input
+              v-model="filtros.nombre"
+              outlined
+              dense
+              debounce="300"
+              placeholder="Buscar por nombre"
+              class="campo-filtro"
+            />
+          </div>
 
-    <!-- 🔹 Filtros -->
-    <q-card flat bordered class="q-pa-md filtros-card q-mb-md bg-filtros">
-      <div class="row q-col-gutter-md">
-        <div class="col-12 col-md-3">
-          <q-input
-            v-model="filtros.nombre"
-            outlined
-            dense
-            debounce="300"
-            placeholder="Buscar por nombre"
-            class="input-filtro"
+          <div class="col-12 col-md-3">
+            <q-select
+              v-model="filtros.categoria"
+              :options="categoriasOptions"
+              option-label="nombre"
+              option-value="idcategoria"
+              emit-value
+              map-options
+              outlined
+              dense
+              placeholder="Categoría"
+              class="campo-filtro"
+              clearable
+              :loading="loadingCategorias"
+            />
+          </div>
+
+          <div class="col-12 col-md-3">
+            <q-select
+              v-model="filtros.nivel"
+              :options="niveles"
+              outlined
+              dense
+              placeholder="Nivel"
+              class="campo-filtro"
+              clearable
+            />
+          </div>
+
+          <div class="col-12 col-md-3">
+            <q-select
+              v-model="filtros.estado"
+              :options="estados"
+              outlined
+              dense
+              placeholder="Estado"
+              class="campo-filtro"
+              clearable
+            />
+          </div>
+        </div>
+      </q-card>
+
+      <!-- 🖼️ VISTA CATÁLOGO -->
+      <div v-if="modoVista === 'catalogo'">
+        <div class="row q-col-gutter-lg q-mt-md">
+          <div
+            v-for="curso in filteredCursos"
+            :key="curso.idcurso"
+            class="col-12 col-md-6 col-lg-4"
           >
-            <template #prepend><q-icon name="search" /></template>
-            <template #append>
-              <q-icon
-                v-if="filtros.nombre"
-                name="close"
-                class="cursor-pointer"
-                @click="filtros.nombre = ''"
-              />
-            </template>
-          </q-input>
-        </div>
-
-        <div class="col-6 col-md-2">
-          <q-select
-            v-model="filtros.nivel"
-            :options="niveles"
-            outlined
-            dense
-            label="Nivel"
-            class="input-filtro"
-            clearable
-          />
-        </div>
-
-        <div class="col-6 col-md-3">
-          <q-select
-            v-model="filtros.categoria"
-            :options="categoriasOptions"
-            option-label="nombre"
-            option-value="idcategoria"
-            emit-value
-            map-options
-            outlined
-            dense
-            label="Categoría"
-            class="input-filtro"
-            clearable
-            :loading="loadingCategorias"
-          />
-        </div>
-
-        <div class="col-6 col-md-2">
-          <q-select
-            v-model="filtros.estado"
-            :options="estados"
-            outlined
-            dense
-            label="Estado"
-            class="input-filtro"
-            clearable
-          />
-        </div>
-      </div>
-    </q-card>
-
-    <!-- 🖼️ VISTA CATÁLOGO -->
-    <div v-if="modoVista === 'catalogo'">
-      <div class="row q-col-gutter-lg q-mt-md">
-        <div
-          v-for="curso in filteredCursos"
-          :key="curso.idcurso"
-          class="col-12 col-md-6 col-lg-4"
-        >
-          <q-card class="curso-card shadow-4">
-            <div class="curso-img-container">
-              <img
-                :src="
-                  curso.imagen_url ||
-                  'https://via.placeholder.com/400x250?text=Curso'
-                "
-                class="curso-img"
-                alt="imagen curso"
-              />
-              <div class="curso-overlay">
-                <div class="curso-titulo">Curso: {{ curso.nombre }}</div>
-              </div>
-            </div>
-
-            <q-card-section>
-              <div class="detalle-linea">
-                <q-icon
-                  name="category"
-                  size="18px"
-                  class="q-mr-xs text-primary"
+            <q-card class="curso-card shadow-4">
+              <div class="curso-img-container">
+                <img
+                  :src="
+                    curso.imagen_url ||
+                    'https://via.placeholder.com/400x250?text=Curso'
+                  "
+                  class="curso-img"
+                  alt="imagen curso"
                 />
-                <span class="detalle-label">Categoría:</span>
-                <span class="detalle-value">
-                  {{ curso.categoria_nombre || "Sin categoría" }}
-                </span>
+                <div class="curso-overlay">
+                  <div class="curso-titulo">Curso: {{ curso.nombre }}</div>
+                </div>
               </div>
 
-              <div class="detalle-linea">
-                <q-icon
-                  name="school"
-                  size="18px"
-                  class="q-mr-xs text-primary"
-                />
-                <span class="detalle-label">Nivel:</span>
-                <span class="detalle-value">
-                  {{ curso.nivel || "General" }}
-                </span>
-              </div>
+              <q-card-section>
+                <div class="detalle-linea">
+                  <span class="detalle-label">Categoría:</span>
+                  <span class="detalle-value">
+                    {{ curso.categoria_nombre || "Sin categoría" }}
+                  </span>
+                </div>
 
-              <!-- ⏱ Duración -->
-              <div class="detalle-linea">
-                <q-icon
-                  name="schedule"
-                  size="18px"
-                  class="q-mr-xs text-primary"
-                />
-                <span class="detalle-label">Duración:</span>
-                <span class="detalle-value">
-                  {{
-                    curso.duracion_total
-                      ? formatearDuracion(curso.duracion_total)
-                      : curso.duracion_estimada
-                      ? formatearDuracion(curso.duracion_estimada * 60)
-                      : "No definida"
-                  }}
-                </span>
-              </div>
+                <div class="detalle-linea">
+                  <span class="detalle-label">Nivel:</span>
+                  <span class="detalle-value">
+                    {{ curso.nivel || "General" }}
+                  </span>
+                </div>
 
-              <div class="detalle-linea">
-                <q-icon name="sell" size="18px" class="q-mr-xs text-primary" />
-                <span class="detalle-label">Estado:</span>
-                <q-badge
-                  :color="getEstadoColor(curso.estado)"
-                  class="text-white text-weight-bold q-ml-xs"
+                <div class="detalle-linea">
+                  <span class="detalle-label">Duración:</span>
+                  <span class="detalle-value">
+                    {{
+                      curso.duracion_total
+                        ? formatearDuracion(curso.duracion_total)
+                        : curso.duracion_estimada
+                        ? formatearDuracion(curso.duracion_estimada * 60)
+                        : "No definida"
+                    }}
+                  </span>
+                </div>
+
+                <div
+                  v-if="auth.isAdmin && curso.profesor?.usuario"
+                  class="detalle-linea"
                 >
-                  {{ curso.estado }}
-                </q-badge>
-              </div>
+                  <span class="detalle-label">Profesor:</span>
+                  <span class="detalle-value">
+                    {{ curso.profesor.usuario.nombres }}
+                    {{ curso.profesor.usuario.apellidos }}
+                  </span>
+                </div>
 
-              <div
-                v-if="auth.isAdmin && curso.profesor?.usuario"
-                class="detalle-linea"
-              >
-                <q-icon
-                  name="person"
-                  size="18px"
-                  class="q-mr-xs text-primary"
+                <div class="detalle-linea">
+                  <span class="detalle-label">Estado:</span>
+                  <q-badge
+                    :color="getEstadoColor(curso.estado)"
+                    class="text-white text-weight-bold q-ml-xs"
+                  >
+                    {{ curso.estado }}
+                  </q-badge>
+                </div>
+              </q-card-section>
+
+              <q-card-actions align="center" class="acciones-card">
+                <q-btn
+                  class="btn-card-secundario"
+                  label="UNIDADES"
+                  @click="goUnidades(curso.idcurso)"
                 />
-                <span class="detalle-label">Profesor:</span>
-                <span class="detalle-value">
-                  {{ curso.profesor.usuario.nombres }}
-                  {{ curso.profesor.usuario.apellidos }}
-                </span>
-              </div>
-            </q-card-section>
-
-            <q-card-actions align="right">
-              <q-btn
-                flat
-                color="secondary"
-                icon="school"
-                label="Unidades"
-                @click="goUnidades(curso.idcurso)"
-              />
-              <q-btn
-                flat
-                color="teal"
-                icon="visibility"
-                label="Ver"
-                @click="verComoEstudiante(curso.idcurso)"
-              />
-            </q-card-actions>
-          </q-card>
+                <q-btn
+                  class="btn-card-principal"
+                  label="VER CURSO"
+                  @click="verComoEstudiante(curso.idcurso)"
+                />
+              </q-card-actions>
+            </q-card>
+          </div>
         </div>
       </div>
-    </div>
 
-    <!-- 📋 VISTA TABLA -->
-    <div v-else>
-      <q-table
-        :rows="filteredCursos"
-        :columns="columns"
-        row-key="idcurso"
-        flat
-        bordered
-        :loading="loading"
-        class="tabla-blanca"
-        :no-data-label="
-          auth.isAdmin
-            ? 'No hay cursos registrados'
-            : 'No tienes cursos registrados'
-        "
-      >
-        <template #body-cell-foto="props">
-          <q-td class="text-center">
-            <q-avatar square size="42px">
-              <img
-                :src="
-                  props.row.imagen_url ||
-                  'https://via.placeholder.com/80x80?text=Curso'
-                "
-              />
-            </q-avatar>
-          </q-td>
-        </template>
+      <!-- 📋 VISTA TABLA -->
+      <div v-else>
+        <q-table
+          :rows="filteredCursos"
+          :columns="columns"
+          row-key="idcurso"
+          flat
+          bordered
+          :loading="loading"
+          class="tabla-blanca"
+          :no-data-label="
+            auth.isAdmin
+              ? 'No hay cursos registrados'
+              : 'No tienes cursos registrados'
+          "
+        >
+          <template #body-cell-foto="props">
+            <q-td class="text-center">
+              <q-avatar square size="42px">
+                <img
+                  :src="
+                    props.row.imagen_url ||
+                    'https://via.placeholder.com/80x80?text=Curso'
+                  "
+                />
+              </q-avatar>
+            </q-td>
+          </template>
 
-        <template #body-cell-profesor="props">
-          <q-td v-if="auth.isAdmin">
-            {{
-              props.row.profesor?.usuario
-                ? props.row.profesor.usuario.nombres +
-                  " " +
-                  props.row.profesor.usuario.apellidos
-                : "Sin asignar"
-            }}
-          </q-td>
-        </template>
+          <template #body-cell-profesor="props">
+            <q-td v-if="auth.isAdmin">
+              {{
+                props.row.profesor?.usuario
+                  ? props.row.profesor.usuario.nombres +
+                    " " +
+                    props.row.profesor.usuario.apellidos
+                  : "Sin asignar"
+              }}
+            </q-td>
+          </template>
 
-        <!-- ⏱ Duración formateada -->
-        <template #body-cell-duracion="props">
-          <q-td>
-            {{
-              props.row.duracion_total
-                ? formatearDuracion(props.row.duracion_total)
-                : props.row.duracion_estimada
-                ? formatearDuracion(props.row.duracion_estimada * 60)
-                : "0s"
-            }}
-          </q-td>
-        </template>
+          <!-- ⏱ Duración formateada -->
+          <template #body-cell-duracion="props">
+            <q-td>
+              {{
+                props.row.duracion_total
+                  ? formatearDuracion(props.row.duracion_total)
+                  : props.row.duracion_estimada
+                  ? formatearDuracion(props.row.duracion_estimada * 60)
+                  : "0s"
+              }}
+            </q-td>
+          </template>
 
-        <template #body-cell-acciones="props">
-          <q-td class="text-center">
-            <div class="row justify-center q-gutter-xs">
-              <q-btn
-                v-if="
-                  auth.isProfessor &&
-                  ['borrador', 'rechazado'].includes(props.row.estado)
-                "
-                dense
-                flat
-                round
-                icon="edit"
-                color="primary"
-                @click="editCurso(props.row.idcurso)"
+          <template #body-cell-acciones="props">
+            <q-td class="text-center">
+              <div class="row justify-center q-gutter-xs">
+                <q-btn
+                  v-if="
+                    auth.isProfessor &&
+                    ['borrador', 'rechazado'].includes(props.row.estado)
+                  "
+                  dense
+                  flat
+                  round
+                  icon="edit"
+                  color="primary"
+                  @click="editCurso(props.row.idcurso)"
+                >
+                  <q-tooltip>Editar curso</q-tooltip>
+                </q-btn>
+
+                <q-btn
+                  v-if="
+                    auth.isProfessor &&
+                    ['borrador', 'rechazado'].includes(props.row.estado)
+                  "
+                  dense
+                  flat
+                  round
+                  icon="delete"
+                  color="negative"
+                  @click="deleteCurso(props.row.idcurso)"
+                >
+                  <q-tooltip>Eliminar curso</q-tooltip>
+                </q-btn>
+
+                <q-btn
+                  dense
+                  flat
+                  round
+                  icon="school"
+                  color="secondary"
+                  @click="goUnidades(props.row.idcurso)"
+                >
+                  <q-tooltip>Ver unidades</q-tooltip>
+                </q-btn>
+
+                <q-btn
+                  dense
+                  flat
+                  round
+                  icon="visibility"
+                  color="orange-10"
+                  @click="verComoEstudiante(props.row.idcurso)"
+                >
+                  <q-tooltip>Ver curso</q-tooltip>
+                </q-btn>
+              </div>
+            </q-td>
+          </template>
+
+          <template #body-cell-estado="props">
+            <q-td>
+              <q-badge
+                :color="getEstadoColor(props.row.estado)"
+                class="text-white text-weight-bold"
               >
-                <q-tooltip>Editar curso</q-tooltip>
-              </q-btn>
-
-              <q-btn
-                v-if="
-                  auth.isProfessor &&
-                  ['borrador', 'rechazado'].includes(props.row.estado)
-                "
-                dense
-                flat
-                round
-                icon="delete"
-                color="negative"
-                @click="deleteCurso(props.row.idcurso)"
-              >
-                <q-tooltip>Eliminar curso</q-tooltip>
-              </q-btn>
-
-              <q-btn
-                dense
-                flat
-                round
-                icon="school"
-                color="secondary"
-                @click="goUnidades(props.row.idcurso)"
-              >
-                <q-tooltip>Ver unidades</q-tooltip>
-              </q-btn>
-
-              <q-btn
-                dense
-                flat
-                round
-                icon="visibility"
-                color="teal"
-                @click="verComoEstudiante(props.row.idcurso)"
-              >
-                <q-tooltip>Ver curso</q-tooltip>
-              </q-btn>
-            </div>
-          </q-td>
-        </template>
-
-        <template #body-cell-estado="props">
-          <q-td>
-            <q-badge
-              :color="getEstadoColor(props.row.estado)"
-              class="text-white text-weight-bold"
-            >
-              {{ props.row.estado }}
-            </q-badge>
-          </q-td>
-        </template>
-      </q-table>
+                {{ props.row.estado }}
+              </q-badge>
+            </q-td>
+          </template>
+        </q-table>
+      </div>
     </div>
   </q-page>
 </template>
@@ -570,78 +546,319 @@ onMounted(() => {
 </script>
 
 <style scoped>
-/* 🔹 Título principal de la página */
+:root {
+  --primary: #b83a2d;
+  --accent: #ff6b6b;
+  --accent-soft: #ffb347;
+  --bg-dark: #111836;
+  --bg-card: #19193b;
+}
+
+/* 🌌 Fondo general tipo dashboard estudiante */
+.cursos-page {
+  min-height: 100vh;
+  background: radial-gradient(circle at 20% 20%, #19193b, #111836 80%);
+  color: #ecf0f1;
+  position: relative;
+  overflow: hidden;
+}
+
+.cursos-content {
+  position: relative;
+  z-index: 1;
+}
+
+/* Óvalos animados al fondo (mismo estilo dashboard) */
+.dashboard-animated-bg {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.oval {
+  position: absolute;
+  border-radius: 50%;
+  opacity: 0.22;
+  filter: blur(20px);
+  mix-blend-mode: screen;
+}
+
+.oval-1 {
+  width: 160px;
+  height: 95px;
+  background: radial-gradient(circle, rgba(255, 107, 107, 0.95), transparent);
+  top: 8%;
+  left: 8%;
+  animation: ovalMove1 10s ease-in-out infinite alternate;
+}
+
+.oval-2 {
+  width: 190px;
+  height: 110px;
+  background: radial-gradient(circle, rgba(120, 170, 255, 0.9), transparent);
+  top: 60%;
+  left: 72%;
+  animation: ovalMove2 11s ease-in-out infinite alternate;
+}
+
+.oval-3 {
+  width: 170px;
+  height: 100px;
+  background: radial-gradient(circle, rgba(184, 58, 45, 0.9), transparent);
+  top: 32%;
+  left: 45%;
+  animation: ovalMove3 9s ease-in-out infinite alternate;
+}
+
+.oval-4 {
+  width: 150px;
+  height: 90px;
+  background: radial-gradient(circle, rgba(255, 180, 120, 0.9), transparent);
+  top: 75%;
+  left: 18%;
+  animation: ovalMove4 12s ease-in-out infinite alternate;
+}
+
+.oval-5 {
+  width: 180px;
+  height: 100px;
+  background: radial-gradient(circle, rgba(160, 120, 255, 0.9), transparent);
+  top: 15%;
+  left: 78%;
+  animation: ovalMove5 13s ease-in-out infinite alternate;
+}
+
+/* Animaciones de óvalos */
+@keyframes ovalMove1 {
+  0% {
+    transform: translate(0, 0) scale(1.1, 0.8);
+  }
+  50% {
+    transform: translate(40px, 20px) scale(1.25, 0.9);
+  }
+  100% {
+    transform: translate(-20px, -10px) scale(1, 0.75);
+  }
+}
+@keyframes ovalMove2 {
+  0% {
+    transform: translate(0, 0) scale(1.1, 0.8);
+  }
+  50% {
+    transform: translate(-50px, -30px) scale(1.25, 0.9);
+  }
+  100% {
+    transform: translate(20px, 15px) scale(1, 0.75);
+  }
+}
+@keyframes ovalMove3 {
+  0% {
+    transform: translate(0, 0) scale(1, 0.8);
+  }
+  50% {
+    transform: translate(30px, -25px) scale(1.2, 0.9);
+  }
+  100% {
+    transform: translate(-25px, 15px) scale(0.95, 0.7);
+  }
+}
+@keyframes ovalMove4 {
+  0% {
+    transform: translate(0, 0) scale(1, 0.8);
+  }
+  50% {
+    transform: translate(25px, -20px) scale(1.2, 0.9);
+  }
+  100% {
+    transform: translate(-15px, 10px) scale(0.9, 0.7);
+  }
+}
+@keyframes ovalMove5 {
+  0% {
+    transform: translate(0, 0) scale(1, 0.8);
+  }
+  50% {
+    transform: translate(-35px, 25px) scale(1.25, 0.9);
+  }
+  100% {
+    transform: translate(20px, -15px) scale(0.95, 0.7);
+  }
+}
+
+/* 🔹 Título principal */
 .titulo-gestion {
   font-size: 2rem;
-  font-weight: 700;
-  color: #1565c0;
+  font-weight: 800;
   text-align: center;
+  background: linear-gradient(90deg, #eb5935, #ff6b6b, #b83a2d);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  text-shadow: 0 0 14px rgba(0, 0, 0, 0.75);
 }
 
-/* 🎨 Filtros blancos */
-.bg-filtros {
-  background: #ffffff;
-  border-radius: 16px;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
-}
-.input-filtro {
-  background: #fff;
-  border-radius: 10px;
-  color: #1a1a1a !important;
-  transition: box-shadow 0.3s ease, transform 0.2s ease;
-}
-.input-filtro:hover {
-  box-shadow: 0 0 10px rgba(138, 43, 226, 0.25);
-  transform: translateY(-2px);
+/* Botones encabezado */
+.btn-volver,
+.btn-excel,
+.btn-nuevo {
+  border-radius: 999px;
 }
 
-/* 📋 Tabla blanca */
-.tabla-blanca {
+/* 🎛 Toggle vista (Catálogo / Tabla) estilo pill azul */
+.toggle-wrapper {
+  position: relative;
+  z-index: 2;
+}
+
+.toggle-vista {
+  background: linear-gradient(145deg, #2d7ec5, #42a5f5);
+  border-radius: 999px;
+  padding: 4px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.8);
+}
+
+.toggle-vista :deep(.q-btn-toggle__content) {
+  border-radius: 999px;
+}
+
+.toggle-vista :deep(.q-btn) {
+  border-radius: 999px !important;
+  font-weight: 600;
+  text-transform: none;
+  min-width: 120px;
+}
+
+.toggle-vista :deep(.q-btn--active) {
   background: #ffffff !important;
-  color: #1a1a1a !important;
-  border-radius: 18px;
-  border: 1px solid rgba(0, 0, 0, 0.1);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
-  overflow: hidden;
+  color: #1e88e5 !important;
+}
+
+/* 🎨 Filtros – MISMO ESTILO QUE DASHBOARD ESTUDIANTE */
+.bg-filtros {
+  background: rgba(9, 11, 30, 0.96);
+  border-radius: 24px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(18px);
+}
+
+.campo-filtro {
+  background: transparent;
+}
+
+/* Campo tipo píldora blanco */
+.campo-filtro :deep(.q-field__control) {
+  background: #4115a8ce !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.05);
+  min-height: 44px;
+}
+
+/* Foco */
+.campo-filtro :deep(.q-field--focused .q-field__control) {
+  border-color: #42a5f5 !important;
+  box-shadow: 0 0 0 2px rgba(66, 165, 245, 0.7);
+}
+
+/* Texto e íconos dentro del campo */
+.campo-filtro :deep(.q-field__native),
+.campo-filtro :deep(.q-field__input) {
+  color: #eee6e6 !important;
   font-weight: 500;
 }
+
+.campo-filtro :deep(input::placeholder) {
+  color: #fff6f6 !important;
+}
+
+.campo-filtro :deep(.q-field__append .q-icon),
+.campo-filtro :deep(.q-field__prepend .q-icon) {
+  color: #757575;
+}
+
+.tabla-blanca {
+  background: rgba(25, 25, 59, 0.95) !important;
+  color: #ecf0f1 !important;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.9);
+  overflow: hidden;
+  font-weight: 500;
+  margin-top: 12px;
+}
+
+/* Encabezado oscuro con leve degradado */
 .tabla-blanca thead th {
-  background: #f9f9f9 !important;
-  color: #3a3a3a !important;
+  background: linear-gradient(90deg, #232a55, #323c78) !important;
+  color: #ffffff !important;
   text-transform: uppercase;
   font-weight: 700;
   font-size: 0.9rem;
-  border-bottom: 1px solid #e5e5e5;
-}
-.tabla-blanca tbody td {
-  background: #ffffff !important;
-  color: #2a2a2a !important;
-  border-bottom: 1px solid #eee !important;
-  transition: background 0.25s ease;
-}
-.tabla-blanca tbody tr:hover td {
-  background: #f4f0ff !important;
-}
-.tabla-blanca .q-table__bottom {
-  background: #fafafa !important;
-  color: #555 !important;
-  border-top: 1px solid #e6e6e6;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
 }
 
-/* 🧩 Cursos card */
+/* Filas: fondo oscuro, texto claro */
+.tabla-blanca tbody td {
+  background: rgba(14, 18, 44, 0.98) !important;
+  color: #e0e6ff !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
+  transition: background 0.25s ease, transform 0.15s ease;
+}
+
+/* Fila par ligeramente más clara */
+.tabla-blanca tbody tr:nth-child(even) td {
+  background: rgba(22, 26, 58, 0.98) !important;
+}
+
+/* Hover con brillo suave tipo glass */
+.tabla-blanca tbody tr:hover td {
+  background: radial-gradient(circle at 0 0, #2b3569, #151936) !important;
+}
+
+/* Barra inferior (paginación/info) */
+.tabla-blanca .q-table__bottom {
+  background: rgba(9, 11, 30, 0.98) !important;
+  color: #d0d7ff !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* Controles dentro de la tabla (select, input de paginación, etc.) */
+.tabla-blanca :deep(.q-field__control) {
+  background: rgba(8, 11, 32, 0.95) !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.tabla-blanca :deep(.q-field__native),
+.tabla-blanca :deep(.q-field__input) {
+  color: #e0e6ff !important;
+}
+
+.tabla-blanca :deep(.q-field__append .q-icon),
+.tabla-blanca :deep(.q-field__prepend .q-icon) {
+  color: rgba(255, 255, 255, 0.7) !important;
+}
+
+/* 🧩 Tarjetas de cursos estilo oscuro (como dashboard estudiante) */
 .curso-card {
-  border-radius: 14px;
+  border-radius: 18px;
   overflow: hidden;
   transition: transform 0.2s, box-shadow 0.2s;
+  background: rgba(25, 25, 59, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.9);
+  color: #ecf0f1;
 }
 .curso-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.15);
+  transform: translateY(-6px);
+  box-shadow: 0 24px 52px rgba(0, 0, 0, 1);
 }
 .curso-img-container {
   position: relative;
   width: 100%;
-  height: 180px;
+  height: 190px;
   overflow: hidden;
 }
 .curso-img {
@@ -651,14 +868,14 @@ onMounted(() => {
   transition: transform 0.4s ease;
 }
 .curso-card:hover .curso-img {
-  transform: scale(1.1);
+  transform: scale(1.08);
 }
 .curso-overlay {
   position: absolute;
   bottom: 0;
   width: 100%;
   padding: 8px 12px;
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.6), transparent);
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.7), transparent);
 }
 .curso-titulo {
   color: #fff;
@@ -675,11 +892,52 @@ onMounted(() => {
 .detalle-label {
   font-weight: 600;
   font-size: 0.98rem;
-  color: #37474f;
+  color: #f5f5f5;
   margin-right: 4px;
 }
 .detalle-value {
   font-size: 0.98rem;
-  color: #455a64;
+  color: #e0e6ff;
+}
+
+/* Botones de la card al estilo dashboard */
+.acciones-card {
+  padding: 16px 20px 20px;
+  gap: 12px;
+}
+
+.btn-card-principal,
+.btn-card-secundario {
+  min-width: 150px;
+  border-radius: 999px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* Principal: naranja */
+.btn-card-principal {
+  background: linear-gradient(135deg, #ffb347, #ff8c1a);
+  color: #ffffff !important;
+  box-shadow: 0 0 18px rgba(255, 140, 26, 0.85);
+}
+.btn-card-principal:hover {
+  box-shadow: 0 0 26px rgba(255, 140, 26, 1);
+}
+
+/* Secundario: borde claro */
+.btn-card-secundario {
+  background: transparent;
+  color: #ffb347;
+  border: 2px solid rgba(255, 179, 71, 0.85);
+}
+.btn-card-secundario:hover {
+  background: rgba(255, 179, 71, 0.12);
+}
+
+@media (max-width: 768px) {
+  .titulo-gestion {
+    font-size: 1.5rem;
+  }
 }
 </style>

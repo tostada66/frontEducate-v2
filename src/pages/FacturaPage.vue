@@ -1,6 +1,6 @@
 <template>
   <q-page class="factura-page flex flex-center q-pa-lg">
-    <!-- 🔹 Fondo dinámico -->
+    <!-- Fondo (solo para bloquear eventos, el efecto va en ::before / ::after) -->
     <div class="animated-bg"></div>
 
     <div class="row justify-center full-width">
@@ -9,7 +9,7 @@
           <!-- 🧾 Encabezado -->
           <q-card-section class="row items-center justify-between header-card">
             <div>
-              <div class="text-h5 text-bold text-white">
+              <div class="text-h5 text-bold factura-title">
                 {{
                   factura?.tipo === "suscripcion"
                     ? "Factura de Suscripción"
@@ -25,7 +25,7 @@
           <!-- 👤 Datos del Cliente -->
           <q-card-section>
             <div class="text-h6 text-morado text-bold q-mb-sm">
-              👤 Datos del Cliente
+              Datos del Cliente
             </div>
             <q-list dense separator>
               <q-item>
@@ -63,7 +63,7 @@
           <q-card-section>
             <template v-if="factura?.tipo === 'suscripcion'">
               <div class="text-h6 text-morado text-bold q-mb-sm">
-                📦 Detalles de Suscripción
+                Detalles de Suscripción
               </div>
               <q-list dense separator>
                 <q-item>
@@ -91,7 +91,7 @@
               v-else-if="['licencia', 'pago_profesor'].includes(factura?.tipo)"
             >
               <div class="text-h6 text-morado text-bold q-mb-sm">
-                🎓 Detalles del Curso
+                Detalles del Curso
               </div>
               <q-list dense separator>
                 <q-item>
@@ -164,7 +164,7 @@
           <!-- 💳 Detalles de pago -->
           <q-card-section>
             <div class="text-h6 text-morado text-bold q-mb-sm">
-              💳 Detalles Generales del Pago
+              Detalles Generales del Pago
             </div>
             <q-list dense separator>
               <q-item>
@@ -212,17 +212,18 @@
           <q-separator />
 
           <!-- 🔘 Acciones -->
-          <q-card-actions align="right" class="q-pa-md bg-grey-1">
+          <q-card-actions align="right" class="q-pa-md acciones-card">
             <q-btn
               flat
-              color="morado"
               icon="arrow_back"
               label="Volver"
+              class="btn-volver"
               @click="goBack"
             />
             <q-btn
               icon="picture_as_pdf"
               label="Descargar PDF"
+              class="btn-descargar"
               @click="downloadPDF"
             />
           </q-card-actions>
@@ -304,90 +305,207 @@ onMounted(loadFactura);
 </script>
 
 <style scoped>
+/* 🌌 Fondo general igual estilo perfil */
 .factura-page {
-  background: radial-gradient(circle at 25% 25%, #0a0f1d, #030712 80%);
+  background: radial-gradient(circle at 20% 20%, #19193b, #111836 80%);
   min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   position: relative;
   overflow: hidden;
 }
 
+/* Triángulos de luz animados (copiado del perfil) */
+.factura-page::before,
+.factura-page::after {
+  content: "";
+  position: fixed;
+  width: 520px;
+  height: 520px;
+  background: linear-gradient(135deg, rgba(184, 58, 45, 1), transparent);
+  clip-path: polygon(50% 0, 0 100%, 100% 100%);
+  opacity: 0.45;
+  filter: blur(10px);
+  z-index: 1;
+  animation: triMove 7s ease-in-out infinite alternate;
+  box-shadow: 0 0 55px rgba(184, 58, 45, 0.9);
+}
+
+.factura-page::after {
+  background: linear-gradient(135deg, rgba(120, 170, 255, 1), transparent);
+  top: auto;
+  bottom: -20%;
+  right: -25%;
+  left: auto;
+  animation: triMove2 7s ease-in-out infinite alternate;
+  opacity: 0.55;
+  box-shadow: 0 0 70px rgba(120, 170, 255, 1);
+}
+
+@keyframes triMove {
+  0% {
+    top: -30%;
+    left: -25%;
+    transform: translate(0, 0) rotate(0deg);
+  }
+  25% {
+    top: -10%;
+    left: 10%;
+    transform: translate(20px, -10px) rotate(15deg);
+  }
+  50% {
+    top: 5%;
+    left: 40%;
+    transform: translate(-20px, 10px) rotate(30deg);
+  }
+  75% {
+    top: -15%;
+    left: 60%;
+    transform: translate(10px, -15px) rotate(20deg);
+  }
+  100% {
+    top: -30%;
+    left: 80%;
+    transform: translate(-15px, 20px) rotate(35deg);
+  }
+}
+
+@keyframes triMove2 {
+  0% {
+    bottom: -25%;
+    right: -30%;
+    transform: translate(0, 0) rotate(0deg);
+  }
+  25% {
+    bottom: -5%;
+    right: 0%;
+    transform: translate(-15px, 10px) rotate(-20deg);
+  }
+  50% {
+    bottom: 15%;
+    right: 20%;
+    transform: translate(20px, -10px) rotate(-35deg);
+  }
+  75% {
+    bottom: 0%;
+    right: 40%;
+    transform: translate(-10px, 5px) rotate(-25deg);
+  }
+  100% {
+    bottom: -20%;
+    right: 60%;
+    transform: translate(15px, -15px) rotate(-40deg);
+  }
+}
+
+/* contenedor de fondo (solo para mantener la estructura) */
 .animated-bg {
   position: absolute;
   inset: 0;
   z-index: 0;
 }
-.animated-bg::before,
-.animated-bg::after {
-  content: "";
-  position: absolute;
-  width: 400px;
-  height: 400px;
-  border-radius: 50%;
-  filter: blur(100px);
-  opacity: 0.5;
-  animation: float 20s ease-in-out infinite alternate;
-}
-.animated-bg::before {
-  top: 10%;
-  left: 15%;
-  background: radial-gradient(circle, rgba(255, 77, 109, 0.9), transparent 70%);
-}
-.animated-bg::after {
-  bottom: 10%;
-  right: 15%;
-  background: radial-gradient(circle, rgba(108, 74, 182, 0.8), transparent 70%);
-}
-@keyframes float {
-  0% {
-    transform: translate(0, 0) scale(1);
-  }
-  50% {
-    transform: translate(40px, -40px) scale(1.1);
-  }
-  100% {
-    transform: translate(-30px, 30px) scale(1);
-  }
-}
 
-/* 🔸 Tarjeta principal */
+/* 💙 Card tipo glass como la de docente */
 .factura-card {
-  border-radius: 18px;
-  background: #ffffff;
-  color: #222;
+  position: relative;
   z-index: 2;
+  background: rgba(25, 25, 59, 0.9);
+  border-radius: 20px;
+  width: 100%;
+  max-width: 850px;
+  color: white;
+  box-shadow: 0 24px 45px rgba(0, 0, 0, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(18px);
+  transition: 0.3s ease;
+  font-size: 1.02rem;
 }
 
-/* Encabezado */
+/* ✨ Encabezado */
 .header-card {
-  background: linear-gradient(135deg, #111c3c, #1c2a4a);
-  border-top-left-radius: 18px;
-  border-top-right-radius: 18px;
+  border-radius: 16px 16px 0 0;
+  padding: 1.4rem 1rem;
+  background: linear-gradient(
+    120deg,
+    rgba(231, 126, 77, 0.678),
+    rgba(184, 59, 45, 0.541)
+  );
+  box-shadow: 0 0 20px rgba(255, 107, 107, 0.4);
+}
+
+/* Texto del título con degradado tipo perfil */
+.factura-title {
+  background: linear-gradient(90deg, #0c0e6d, #4d27a5, #0c1375);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
 }
 
 /* Colores de texto */
 .text-morado {
-  color: #233b72;
+  color: #ecf0f1;
 }
 .text-rosa {
-  color: #ff4d6d;
+  color: #ffb3c1;
 }
 
-/* 🟣 Botón Descargar PDF → morado brillante */
-.q-btn {
-  background: #6c4ab6; /* morado principal */
-
-  font-weight: bold;
-  box-shadow: 0 0 18px rgba(108, 74, 182, 0.5);
-  transition: all 0.3s ease;
-}
-.q-btn[color="rosa"]:hover {
-  background: #7d5ed4; /* un poco más claro al hover */
-  box-shadow: 0 0 28px rgba(125, 94, 212, 0.6);
-  transform: translateY(-2px);
+/* Secciones internas tipo perfil */
+.q-card-section {
+  background: rgba(255, 255, 255, 0.02);
+  border-radius: 14px;
+  margin: 10px 12px;
 }
 
-/* Botón volver */
-.q-btn[color="morado"]:hover {
-  color: #1c2a4a;
+/* Listas dentro de la tarjeta */
+:deep(.q-list .q-item) {
+  font-size: 0.95rem;
+}
+:deep(.q-item__section--side) {
+  font-weight: 600;
+}
+
+/* Footer acciones */
+.acciones-card {
+  background: transparent;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+/* Botón Volver */
+.btn-volver {
+  font-weight: 600;
+  border-radius: 12px;
+  padding: 8px 20px;
+  color: #ecf0f1 !important;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.04);
+  text-transform: none;
+}
+.btn-volver:hover {
+  background: rgba(255, 255, 255, 0.12);
+  transform: translateY(-1px);
+}
+
+/* Botón Descargar (igual que guardar-btn del perfil) */
+.btn-descargar {
+  font-weight: 700;
+  font-size: 1rem;
+  border-radius: 12px;
+  padding: 10px 24px;
+  color: #ffffff !important;
+  background: linear-gradient(135deg, #ff6347c5, #ff4f1a) !important;
+
+  text-transform: none;
+}
+.btn-descargar:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 0 32px rgba(255, 140, 26, 0.95);
+}
+
+/* Badge estado */
+:deep(.q-badge) {
+  text-transform: uppercase;
+  font-weight: 700;
+  letter-spacing: 0.4px;
 }
 </style>

@@ -4,7 +4,7 @@
       <!-- 🌈 Encabezado brillante -->
       <q-card-section class="text-center encabezado-card q-mb-md">
         <div
-          class="text-h4 text-bold text-white flex flex-center items-center justify-center"
+          class="text-h4 text-bold flex flex-center items-center justify-center encabezado-titulo"
         >
           <q-icon
             name="auto_awesome"
@@ -33,7 +33,7 @@
           </q-avatar>
 
           <q-btn
-            class="q-mt-sm full-width"
+            class="q-mt-sm full-width btn-foto"
             label="Subir foto"
             color="white"
             text-color="deep-purple-7"
@@ -58,6 +58,7 @@
             outlined
             dense
             readonly
+            class="campo-perfil"
           />
           <q-input
             v-model="form.telefono"
@@ -65,6 +66,7 @@
             outlined
             dense
             readonly
+            class="campo-perfil"
           />
           <q-input
             v-model="form.nivelacademico"
@@ -72,6 +74,7 @@
             outlined
             dense
             readonly
+            class="campo-perfil"
           />
         </div>
       </q-card-section>
@@ -83,7 +86,7 @@
         <div class="text-subtitle2 text-white q-mb-sm text-bold">
           Intereses / Categorías
         </div>
-        <div class="q-pa-sm bg-blur rounded-borders">
+        <div class="q-pa-sm bg-blur rounded-borders categorias-box">
           <q-chip
             v-for="cat in categoriasSeleccionadas"
             :key="cat"
@@ -95,7 +98,7 @@
           </q-chip>
           <div
             v-if="categoriasSeleccionadas.length === 0"
-            class="text-grey-3 text-italic"
+            class="text-grey-4 text-italic"
           >
             No seleccionaste categorías
           </div>
@@ -106,15 +109,34 @@
 
       <!-- 🌐 Datos extendidos -->
       <q-card-section>
-        <q-input v-model="form.linkedin_url" label="LinkedIn" outlined dense />
-        <q-input v-model="form.github_url" label="GitHub" outlined dense />
-        <q-input v-model="form.web_url" label="Sitio Web" outlined dense />
+        <q-input
+          v-model="form.linkedin_url"
+          label="LinkedIn"
+          outlined
+          dense
+          class="campo-perfil"
+        />
+        <q-input
+          v-model="form.github_url"
+          label="GitHub"
+          outlined
+          dense
+          class="campo-perfil"
+        />
+        <q-input
+          v-model="form.web_url"
+          label="Sitio Web"
+          outlined
+          dense
+          class="campo-perfil"
+        />
         <q-input
           v-model="form.bio"
           label="Biografía"
           type="textarea"
           outlined
           dense
+          class="campo-perfil"
         />
       </q-card-section>
 
@@ -166,7 +188,7 @@ const iniciales = computed(() =>
 
 const fileInput = ref(null);
 function pickFile() {
-  fileInput.value.click();
+  fileInput.value && fileInput.value.click();
 }
 
 async function uploadFoto(e) {
@@ -229,119 +251,222 @@ onMounted(loadProfile);
 </script>
 
 <style scoped>
-/* 🌌 Fondo general */
+/* 🌌 Fondo general tipo docente, con figuras triangulares animadas */
 .perfil-page {
-  background: radial-gradient(circle at 25% 25%, #180032, #0a001a 90%);
+  background: radial-gradient(circle at 20% 20%, #19193b, #111836 80%);
   min-height: 100vh;
   display: flex;
   align-items: center;
   justify-content: center;
+  position: relative;
+  overflow: hidden;
 }
 
-/* 💜 Card principal: tono neón-rosado */
+/* Triángulos de luz que se mueven rápido por el fondo y brillan más */
+.perfil-page::before,
+.perfil-page::after {
+  content: "";
+  position: fixed;
+  width: 520px;
+  height: 520px;
+  background: linear-gradient(135deg, rgba(184, 58, 45, 1), transparent);
+  clip-path: polygon(50% 0, 0 100%, 100% 100%);
+  opacity: 0.45;
+  filter: blur(10px);
+  z-index: 1;
+  animation: triMove 7s ease-in-out infinite alternate;
+  box-shadow: 0 0 55px rgba(184, 58, 45, 0.9);
+}
+
+.perfil-page::after {
+  background: linear-gradient(135deg, rgba(120, 170, 255, 1), transparent);
+  top: auto;
+  bottom: -20%;
+  right: -25%;
+  left: auto;
+  animation: triMove2 7s ease-in-out infinite alternate;
+  opacity: 0.55;
+  box-shadow: 0 0 70px rgba(120, 170, 255, 1);
+}
+
+@keyframes triMove {
+  0% {
+    top: -30%;
+    left: -25%;
+    transform: translate(0, 0) rotate(0deg);
+  }
+  25% {
+    top: -10%;
+    left: 10%;
+    transform: translate(20px, -10px) rotate(15deg);
+  }
+  50% {
+    top: 5%;
+    left: 40%;
+    transform: translate(-20px, 10px) rotate(30deg);
+  }
+  75% {
+    top: -15%;
+    left: 60%;
+    transform: translate(10px, -15px) rotate(20deg);
+  }
+  100% {
+    top: -30%;
+    left: 80%;
+    transform: translate(-15px, 20px) rotate(35deg);
+  }
+}
+
+@keyframes triMove2 {
+  0% {
+    bottom: -25%;
+    right: -30%;
+    transform: translate(0, 0) rotate(0deg);
+  }
+  25% {
+    bottom: -5%;
+    right: 0%;
+    transform: translate(-15px, 10px) rotate(-20deg);
+  }
+  50% {
+    bottom: 15%;
+    right: 20%;
+    transform: translate(20px, -10px) rotate(-35deg);
+  }
+  75% {
+    bottom: 0%;
+    right: 40%;
+    transform: translate(-10px, 5px) rotate(-25deg);
+  }
+  100% {
+    bottom: -20%;
+    right: 60%;
+    transform: translate(15px, -15px) rotate(-40deg);
+  }
+}
+
+/* 💙 Card tipo glass como la de docente */
 .perfil-card {
-  background: linear-gradient(145deg, #c34aff, #d663ff);
-  border-radius: 22px;
+  position: relative;
+  z-index: 2;
+  background: rgba(25, 25, 59, 0.9);
+  border-radius: 20px;
   width: 100%;
   max-width: 850px;
   color: white;
-  box-shadow: 0 0 50px rgba(190, 40, 255, 0.4);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  backdrop-filter: blur(10px);
+  box-shadow: 0 24px 45px rgba(0, 0, 0, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(18px);
   transition: 0.3s ease;
-  font-size: 1.08rem;
+  font-size: 1.02rem;
 }
 
 /* ✨ Encabezado */
 .encabezado-card {
-  background: #7b23ff;
-  border-radius: 20px 20px 0 0;
-  padding: 1.8rem 1rem;
-  text-align: center;
-  box-shadow: 0 0 25px rgba(255, 255, 255, 0.3);
-  color: #fff;
+  border-radius: 16px;
+  padding: 1.4rem 1rem;
+  background: linear-gradient(
+    120deg,
+    rgba(25, 25, 59, 0.9),
+    rgba(184, 58, 45, 0.7)
+  );
+  box-shadow: 0 0 20px rgba(255, 107, 107, 0.4);
+}
+
+/* Texto del título con degradado */
+.encabezado-titulo {
+  background: linear-gradient(90deg, #ecf0f1, #ff6b6b, #b83a2d);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  text-shadow: 0 0 14px rgba(255, 107, 107, 0.6);
 }
 
 /* 🟣 Avatar */
 .avatar-brillante {
-  background: linear-gradient(135deg, #fff, #f3d6ff);
-  color: #5917eb;
-  border: 3px solid rgba(255, 255, 255, 0.8);
-  box-shadow: 0 0 30px rgba(255, 200, 255, 0.7);
+  background: linear-gradient(135deg, #b83a2d, #ff6b6b);
+  color: #ffffff;
+  border: 3px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 0 25px rgba(255, 140, 140, 0.7);
   font-size: 48px;
   font-weight: bold;
 }
 
-/* 🧾 Inputs */
-:deep(.q-field__control) {
-  background: rgba(50, 0, 90, 0.55); /* Contraste fuerte con fondo */
+/* Botón foto */
+.btn-foto {
+  border-radius: 10px;
+}
+
+/* Inputs estilo docente */
+.campo-perfil {
+  margin-bottom: 0.4rem;
+}
+
+:deep(.campo-perfil .q-field__control) {
+  background: rgba(255, 255, 255, 0.06) !important;
   border-radius: 12px !important;
-  border: 1.5px solid rgba(255, 180, 255, 0.4);
-  box-shadow: 0 0 12px rgba(255, 120, 255, 0.2),
-    inset 0 0 6px rgba(0, 0, 0, 0.3);
-  color: #fff !important;
-  transition: all 0.3s ease;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.45);
+  transition: all 0.25s ease;
 }
 
-/* Hover: más luminoso */
-:deep(.q-field__control:hover) {
-  background: rgba(60, 0, 110, 0.65);
-  box-shadow: 0 0 20px rgba(255, 160, 255, 0.4);
+:deep(.campo-perfil .q-field--focused .q-field__control) {
+  border-color: #ff6b6b !important;
+  background: rgba(255, 255, 255, 0.12) !important;
+  box-shadow: 0 0 18px rgba(255, 107, 107, 0.5);
 }
 
-/* Focus: borde neón */
-:deep(.q-field__control.q-field--focused) {
-  border-color: #ff66ff;
-  box-shadow: 0 0 25px rgba(255, 110, 255, 0.8),
-    inset 0 0 8px rgba(255, 255, 255, 0.15);
+:deep(.campo-perfil .q-field__label) {
+  color: #ecf0f1 !important;
+  font-weight: 600;
 }
 
-/* ✍️ Texto y etiquetas */
-:deep(.q-field__label) {
-  color: #fceeff !important;
-  font-weight: 700;
-  font-size: 1.05rem;
+:deep(.campo-perfil .q-field__native),
+:deep(.campo-perfil .q-field__input) {
+  color: #ffffff !important;
+  font-size: 1rem;
 }
-:deep(.q-field__native),
-:deep(.q-field__input) {
-  color: #fff !important;
-  font-size: 1.2rem;
-  font-weight: 700;
+
+/* Box de categorías */
+.categorias-box {
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 /* 📚 Chips */
 .chip-luminoso {
-  background: linear-gradient(145deg, #fff, #ffd9ff) !important;
-  color: #6a00c9 !important;
-  box-shadow: 0 0 15px rgba(255, 200, 255, 0.6);
+  background: linear-gradient(145deg, #ffffff, #ffe3e3) !important;
+  color: #6a1b9a !important;
+  box-shadow: 0 0 14px rgba(255, 200, 200, 0.7);
   font-weight: 600;
-  transition: 0.3s;
+  transition: 0.25s;
 }
 .chip-luminoso:hover {
-  transform: scale(1.07);
-  box-shadow: 0 0 22px rgba(255, 200, 255, 0.8);
+  transform: translateY(-2px);
+  box-shadow: 0 0 20px rgba(255, 200, 200, 0.9);
 }
 
-/* 💾 Botón final */
+/* 💾 Botón final tipo CTA naranja */
 .guardar-btn {
-  font-weight: bold;
-  font-size: 1.1rem;
-  border-radius: 10px;
-  color: #6b17eb;
-  background: #fff;
-  box-shadow: 0 0 25px rgba(255, 255, 255, 0.6);
-  transition: 0.3s;
+  font-weight: 700;
+  font-size: 1rem;
+  border-radius: 12px;
+  padding: 10px 24px;
+  color: #ffffff !important;
+  background: linear-gradient(135deg, #ffb347, #ff8c1a) !important;
+  box-shadow: 0 0 24px rgba(255, 140, 26, 0.7);
+  transition: 0.25s;
 }
 .guardar-btn:hover {
-  transform: scale(1.05);
-  box-shadow: 0 0 40px rgba(255, 190, 255, 0.8);
+  transform: translateY(-1px);
+  box-shadow: 0 0 32px rgba(255, 140, 26, 0.95);
 }
 
 /* 🧩 Secciones internas */
 .q-card-section {
-  background: rgba(255, 255, 255, 0.04);
-  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.02);
+  border-radius: 14px;
   margin-bottom: 12px;
-  box-shadow: inset 0 0 14px rgba(255, 200, 255, 0.1);
 }
 </style>

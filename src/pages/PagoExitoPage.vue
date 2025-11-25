@@ -152,37 +152,49 @@ function goFactura() {
 </script>
 
 <style scoped>
-/* 🌌 Fondo azul animado */
+/* 🌌 Fondo oscuro tipo EduPlatform */
 .pago-exito-page {
-  background: radial-gradient(circle at 25% 25%, #001a33, #000814 90%);
+  background: radial-gradient(circle at 20% 20%, #19193b, #111836 80%);
   min-height: 100vh;
   position: relative;
   overflow: hidden;
   font-family: "Poppins", sans-serif;
 }
 
+/* Luces de fondo (similares al perfil/pago QR) */
+.animated-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
 .animated-bg::before,
 .animated-bg::after {
   content: "";
-  position: absolute;
-  width: 450px;
-  height: 450px;
+  position: fixed;
+  width: 520px;
+  height: 520px;
   border-radius: 50%;
-  filter: blur(120px);
-  opacity: 0.6;
-  animation: float 16s ease-in-out infinite alternate;
+  filter: blur(95px);
+  opacity: 0.55;
+  animation: floatLights 16s ease-in-out infinite alternate;
 }
+
 .animated-bg::before {
-  top: 5%;
-  left: 10%;
-  background: radial-gradient(circle, rgba(0, 180, 255, 0.9), transparent 70%);
+  top: -18%;
+  left: -20%;
+  background: radial-gradient(circle, rgba(184, 58, 45, 1), transparent 70%);
+  box-shadow: 0 0 55px rgba(184, 58, 45, 0.9);
 }
+
 .animated-bg::after {
-  bottom: 5%;
-  right: 10%;
-  background: radial-gradient(circle, rgba(0, 120, 255, 0.7), transparent 70%);
+  bottom: -15%;
+  right: -18%;
+  background: radial-gradient(circle, rgba(120, 170, 255, 1), transparent 70%);
+  box-shadow: 0 0 70px rgba(120, 170, 255, 1);
 }
-@keyframes float {
+
+@keyframes floatLights {
   0% {
     transform: translate(0, 0) scale(1);
   }
@@ -194,89 +206,132 @@ function goFactura() {
   }
 }
 
-/* 💳 Tarjeta */
+/* 💳 Tarjeta principal tipo glass */
 .success-card {
   width: 100%;
-  max-width: 620px;
-  border-radius: 25px;
-  background: linear-gradient(145deg, #0079ff, #2acfff);
-  box-shadow: 0 0 40px rgba(0, 200, 255, 0.5);
+  max-width: 640px;
+  border-radius: 24px;
+  background: rgba(25, 25, 59, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 26px 50px rgba(0, 0, 0, 0.8);
   overflow: hidden;
   position: relative;
   z-index: 2;
+  backdrop-filter: blur(18px);
 }
 
 /* ✨ Encabezado */
 .header-section {
-  background: linear-gradient(145deg, #0095ff, #00e0ff);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
-  box-shadow: inset 0 0 25px rgba(255, 255, 255, 0.25);
+  background: linear-gradient(
+    120deg,
+    rgba(25, 25, 59, 0.95),
+    rgba(184, 58, 45, 0.8)
+  );
+  border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 0 22px rgba(255, 107, 107, 0.45);
 }
 
+/* Icono: círculo cálido, no tan chillón */
 .icon-wrapper {
   display: inline-flex;
   justify-content: center;
   align-items: center;
-  width: 130px;
-  height: 130px;
+  width: 120px;
+  height: 120px;
   border-radius: 50%;
-  background: radial-gradient(circle, #e5faff, #b3eeff);
-  box-shadow: 0 0 40px rgba(0, 200, 255, 0.8);
-  animation: pulse 3s infinite alternate;
+  background: radial-gradient(circle, #7be984, #3aca2d);
+  box-shadow: 0 0 32px rgba(255, 140, 140, 0.75);
+  animation: iconPulse 3.2s ease-in-out infinite alternate;
 }
+
 @keyframes pulse {
   from {
     transform: scale(1);
-    box-shadow: 0 0 30px rgba(0, 200, 255, 0.5);
+    box-shadow: 0 0 30px rgba(255, 140, 90, 0.6);
   }
   to {
     transform: scale(1.06);
-    box-shadow: 0 0 55px rgba(0, 220, 255, 0.8);
+    box-shadow: 0 0 55px rgba(255, 170, 120, 0.9);
   }
 }
 
 .glow-title {
-  text-shadow: 0 0 20px rgba(255, 255, 255, 0.9),
-    0 0 35px rgba(0, 200, 255, 0.6);
+  text-shadow: 0 0 15px rgba(255, 255, 255, 0.137),
+    0 0 30px rgba(255, 107, 107, 0.281);
 }
 
 .highlight {
-  color: #b3f6ff;
-  text-shadow: 0 0 15px rgba(200, 250, 255, 0.9);
+  color: #ffd6a0;
+  text-shadow: 0 0 12px rgba(255, 214, 160, 0.8);
+}
+
+.opacity-90 {
+  opacity: 0.9;
 }
 
 /* 📋 Detalles */
 .details-card {
-  background: rgba(255, 255, 255, 0.12);
-  border-radius: 16px;
-  backdrop-filter: blur(15px);
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  color: #eafaff;
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 18px;
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #f4f6ff;
 }
 
 /* 🔘 Botones */
-.btn-principal {
-  background: linear-gradient(135deg, #00aaff, #00e6ff);
-  color: white;
-  font-weight: bold;
-  letter-spacing: 0.5px;
-  box-shadow: 0 0 25px rgba(0, 200, 255, 0.6);
-  transition: 0.3s;
-}
-.btn-principal:hover {
-  transform: scale(1.04);
-  box-shadow: 0 0 35px rgba(0, 240, 255, 0.8);
+.footer-actions {
+  background: transparent;
 }
 
+/* Botón principal -> degradado naranja como el resto */
+.btn-principal {
+  border-radius: 14px;
+  color: #ffffff !important;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  background: linear-gradient(135deg, #ff6a3dea, #ca872ae1) !important;
+  box-shadow: 0 10px 25px rgba(255, 107, 61, 0.55) !important;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.btn-principal::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at 10% 0,
+    rgba(255, 255, 255, 0.55),
+    transparent 55%
+  );
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+
+.btn-principal:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 32px rgba(255, 107, 61, 0.8) !important;
+}
+
+.btn-principal:hover::after {
+  opacity: 1;
+}
+
+/* Botón secundario blanco sobre fondo dark */
 .btn-secundario {
-  border: 1.5px solid rgba(255, 255, 255, 0.7);
-  color: #e8ffff;
+  border: 1.5px solid rgba(255, 255, 255, 0.75);
+  color: #f5f7ff !important;
   font-weight: 600;
   letter-spacing: 0.4px;
-  transition: 0.3s;
+  background: transparent;
+  transition: background 0.25s ease, box-shadow 0.25s ease, transform 0.2s ease;
 }
+
 .btn-secundario:hover {
-  background: rgba(255, 255, 255, 0.15);
-  box-shadow: 0 0 25px rgba(150, 230, 255, 0.5);
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 0 20px rgba(255, 255, 255, 0.35);
+  transform: translateY(-1px);
 }
 </style>

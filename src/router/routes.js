@@ -43,7 +43,11 @@ const routes = [
         path: "password/reset",
         name: "password-reset-email",
         component: () => import("pages/ResetPasswordPage.vue"),
-        meta: { hideDrawer: true, public: true },
+        meta: {
+          public: true,
+          hideDrawer: true, // oculta el drawer
+          hideHeader: true, // ⬅️ oculta también el header
+        },
       },
 
       // ✅ Onboarding
@@ -115,7 +119,11 @@ const routes = [
         path: "cursos/create",
         name: "cursos-create",
         component: () => import("pages/CursoFormPage.vue"),
-        meta: { requiresAuth: true },
+        meta: {
+          public: true,
+          hideDrawer: true, // oculta el drawer
+          hideHeader: true, // ⬅️ oculta también el header
+        },
       },
       {
         path: "cursos/:idcurso/edit",

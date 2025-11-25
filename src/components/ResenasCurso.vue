@@ -1,5 +1,5 @@
 <template>
-  <div class="q-pa-md" v-if="auth.isReady">
+  <div class="q-pa-md resenas-container" v-if="auth.isReady">
     <!-- ⭐ Promedio -->
     <div class="text-center q-mb-lg">
       <div class="text-h6 text-primary q-mb-xs">Promedio de Reseñas</div>
@@ -20,9 +20,11 @@
       <!-- ✍️ Nueva reseña -->
       <div
         v-if="puedeComentar === true && !yaComento"
-        class="bg-grey-1 q-pa-md q-mb-lg rounded-borders"
+        class="resena-nueva-card q-pa-md q-mb-lg rounded-borders"
       >
-        <div class="text-subtitle1 text-primary q-mb-sm">Deja tu reseña</div>
+        <div class="text-subtitle1 resena-nueva-titulo q-mb-sm">
+          Deja tu reseña
+        </div>
 
         <q-rating v-model="nueva.puntuacion" color="amber" max="5" size="2em" />
 
@@ -32,7 +34,7 @@
           outlined
           autogrow
           label="Tu opinión sobre el curso"
-          class="q-mt-md"
+          class="q-mt-md resena-input"
         />
 
         <div class="text-right q-mt-sm">
@@ -40,6 +42,7 @@
             color="primary"
             icon="send"
             label="Publicar"
+            class="btn-publicar-resena"
             @click="publicar"
             :loading="loadingPublicar"
           />
@@ -56,8 +59,12 @@
     </template>
 
     <!-- 💬 Listado de reseñas (para todos) -->
-    <q-list v-if="resenas.length" bordered separator>
-      <q-item v-for="r in resenas" :key="r.idresena" class="q-pa-md">
+    <q-list v-if="resenas.length" bordered separator class="resenas-list">
+      <q-item
+        v-for="r in resenas"
+        :key="r.idresena"
+        class="q-pa-md resena-item"
+      >
         <q-item-section avatar>
           <q-avatar size="42px">
             <img :src="r.foto_url" alt="foto usuario" />
@@ -81,19 +88,12 @@
             class="q-mt-xs"
           />
 
-          <q-item-label caption class="q-mt-xs">
+          <q-item-label caption class="q-mt-xs resena-texto">
             {{ r.comentario }}
           </q-item-label>
 
           <div v-if="puedeEliminar(r)" class="q-mt-xs text-right">
-            <q-btn
-              flat
-              dense
-              color="negative"
-              icon="delete"
-              label="Eliminar"
-              @click="eliminar(r)"
-            />
+            <q-btn flat dense color="negative" icon="delete" label="Eliminar" />
           </div>
         </q-item-section>
       </q-item>
@@ -121,7 +121,7 @@ const props = defineProps({
   idcurso: { type: Number, required: true },
 });
 
-const emit = defineEmits(["actualizar-promedio"]); // 👈 Nuevo evento para el padre
+const emit = defineEmits(["actualizar-promedio"]); // 👈 Evento para el padre
 
 const $q = useQuasar();
 const auth = useAuthStore();
@@ -144,7 +144,7 @@ async function cargarResenas() {
       total.value = data.total;
       puedeComentar.value = data.puedeComentar;
       yaComento.value = data.yaComento;
-      emit("actualizar-promedio", promedio.value); // 👈 Notifica al padre
+      emit("actualizar-promedio", promedio.value);
     }
   } catch (err) {
     console.error("❌ Error al cargar reseñas:", err);
@@ -226,5 +226,69 @@ onMounted(cargarResenas);
 <style scoped>
 .rounded-borders {
   border-radius: 12px;
+}
+
+/* Contenedor general de reseñas: se apoya en el fondo oscuro de la página */
+.resenas-container {
+  color: #f5f7ff;
+}
+
+/* Tarjeta "Deja tu reseña" estilo dark glass */
+.resena-nueva-card {
+  background: rgba(25, 25, 59, 0.95);
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6);
+}
+
+.resena-nueva-titulo {
+  color: #ffd6a0;
+}
+
+/* Input de texto dentro de reseña */
+.resena-input :deep(.q-field__control) {
+  background: rgba(8, 9, 28, 0.9);
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.resena-input :deep(.q-field__native),
+.resena-input :deep(textarea) {
+  color: #f5f7ff;
+}
+
+.resena-input :deep(.q-field__label) {
+  color: rgba(229, 231, 255, 0.8);
+}
+
+/* Botón Publicar rojizo/naranjoso como los otros */
+.btn-publicar-resena {
+  border-radius: 999px;
+  background: linear-gradient(135deg, #c0392b, #e67e22) !important;
+  color: #ffffff !important;
+  box-shadow: 0 10px 24px rgba(192, 57, 43, 0.8);
+  font-weight: 600;
+  text-transform: uppercase;
+}
+.btn-publicar-resena:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 30px rgba(192, 57, 43, 0.95);
+}
+
+/* Lista de reseñas con fondo acorde */
+.resenas-list {
+  background: rgba(25, 25, 59, 0.96);
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.7);
+}
+
+/* Cada item de reseña ligeramente separado */
+.resena-item {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.resena-texto {
+  color: #e0e6ff;
 }
 </style>
