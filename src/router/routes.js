@@ -19,70 +19,85 @@ const routes = [
         component: () => import("pages/IndexPage.vue"),
         meta: { requiresAuth: true },
       },
+
+      // 🔐 Login (fuera del flujo de onboardingEstudiante / Profesor)
       {
         path: "login",
         name: "login",
         component: () => import("pages/LoginPage.vue"),
         meta: {
           public: true,
-          hideDrawer: true, // oculta el drawer
-          hideHeader: true, // ⬅️ oculta también el header
+          hideDrawer: true,
+          hideHeader: true,
         },
       },
+
+      // 🧩 PASO 1 – Crear cuenta (ESTUDIANTE y PROFESOR)
       {
         path: "register",
         name: "register",
         component: () => import("pages/RegisterPage.vue"),
         meta: {
           public: true,
-          hideDrawer: true, // oculta el drawer
-          hideHeader: true, // ⬅️ oculta también el header
+          hideDrawer: true,
+          hideHeader: true,
+          onboardingEstudiante: true, // 👈 flujo estudiante
+          onboardingProfesor: true, // 👈 flujo profesor
         },
       },
+
       {
         path: "password/reset",
         name: "password-reset-email",
         component: () => import("pages/ResetPasswordPage.vue"),
         meta: {
           public: true,
-          hideDrawer: true, // oculta el drawer
-          hideHeader: true, // ⬅️ oculta también el header
+          hideDrawer: true,
+          hideHeader: true,
         },
       },
 
-      // ✅ Onboarding
+      // ✅ Onboarding estudiante
+      // 🧩 PASO 2 – Nivel
       {
         path: "onboarding/nivel",
         name: "onb-nivel",
         component: () => import("pages/OnbNivelPage.vue"),
         meta: {
           public: true,
-          hideDrawer: true, // oculta el drawer
-          hideHeader: true, // ⬅️ oculta también el header
+          hideDrawer: true,
+          hideHeader: true,
+          onboardingEstudiante: true, // 👈 marca flujo
         },
       },
+
+      // 🧩 PASO 3 – Intereses
       {
         path: "onboarding/intereses",
         name: "onb-intereses",
         component: () => import("pages/OnbInteresesPage.vue"),
         meta: {
           public: true,
-          hideDrawer: true, // oculta el drawer
-          hideHeader: true, // ⬅️ oculta también el header
+          hideDrawer: true,
+          hideHeader: true,
+          onboardingEstudiante: true, // 👈 marca flujo
         },
       },
 
-      // ✅ Perfil general
+      // ✅ Perfil general (PASO 4 del flujo estudiante)
       {
         path: "profile",
         name: "profile",
         component: () => import("pages/ProfilePage.vue"),
         meta: {
           public: true,
-          hideDrawer: true, // oculta el drawer
-          hideHeader: true, // ⬅️ oculta también el header
+          hideDrawer: true,
+          hideHeader: true,
+          onboardingEstudiante: true, // 👈 marca flujo
         },
       },
+
+      // ✅ Perfil ya logueado
       {
         path: "profile/view",
         name: "profile-view",
@@ -90,15 +105,24 @@ const routes = [
         meta: { requiresAuth: true },
       },
 
-      // ✅ Perfil profesor
+      // 🔔 ✅ Lista de notificaciones
+      {
+        path: "notificaciones",
+        name: "notificaciones",
+        component: () => import("pages/NotificacionesPage.vue"),
+        meta: { requiresAuth: true },
+      },
+
+      // ✅ Perfil profesor (PASO 2 del flujo PROFESOR)
       {
         path: "register/profesor/profile",
         name: "register-profesor-profile",
         component: () => import("pages/ProfileProfesorPage.vue"),
         meta: {
           public: true,
-          hideDrawer: true, // oculta el drawer
-          hideHeader: true, // ⬅️ oculta también el header
+          hideDrawer: true,
+          hideHeader: true,
+          onboardingProfesor: true, // 👈 marca flujo profesor
         },
       },
       {
@@ -108,7 +132,7 @@ const routes = [
         meta: { requiresAuth: true },
       },
 
-      // ✅ Gestión de AdminCursosListPage.vue (común)
+      // ✅ Gestión de cursos (común)
       {
         path: "cursos",
         name: "cursos-list",
@@ -121,8 +145,8 @@ const routes = [
         component: () => import("pages/CursoFormPage.vue"),
         meta: {
           public: true,
-          hideDrawer: true, // oculta el drawer
-          hideHeader: true, // ⬅️ oculta también el header
+          hideDrawer: true,
+          hideHeader: true,
         },
       },
       {
@@ -155,6 +179,7 @@ const routes = [
         props: true,
         meta: { requiresAuth: true },
       },
+
       // ✅ Exámenes
       {
         path: "cursos/:idcurso/unidades/:idunidad/examenes/create",
@@ -371,7 +396,7 @@ const routes = [
         path: "admin/usuarios/:idusuario/perfil",
         name: "admin-usuario-perfil",
         component: () => import("pages/ProfileViewPage.vue"),
-        props: true, // 👈 importante
+        props: true,
         meta: { requiresAuth: true, admin: true, hideDrawer: true },
       },
       {
@@ -412,11 +437,10 @@ const routes = [
         component: () => import("pages/EstudiantesAdminPage.vue"),
         meta: { requiresAuth: true, admin: true },
       },
+
       // ===============================
       // 📌 JUEGOS
       // ===============================
-
-      // 🎮 Gestión de Juegos Base (Admin)
       {
         path: "juegos",
         name: "juegos-admin",
@@ -424,16 +448,14 @@ const routes = [
         meta: { requiresAuth: true, admin: true },
       },
 
-      // 🎮 Listado/gestión de juegos de una UNIDAD
       {
         path: "cursos/:idcurso/unidad/:idunidad/juegos",
         name: "juegos-unidad",
-        component: () => import("pages/JuegosUnidadPage.vue"), // ← renombrado (antes JuegosCursoPage.vue)
+        component: () => import("pages/JuegosUnidadPage.vue"),
         props: true,
         meta: { requiresAuth: true },
       },
 
-      // ⌨️ Crear/editar palabras de Mecanografía de una instancia (curso_juego)
       {
         path: "cursos/:idcurso/unidad/:idunidad/juegos/:idcursojuego/mecanografia",
         name: "juego-mecanografia",
@@ -442,7 +464,6 @@ const routes = [
         meta: { requiresAuth: true },
       },
 
-      // 🃏 Configurar Cartas (pares) de una instancia (curso_juego)
       {
         path: "cursos/:idcurso/unidad/:idunidad/juegos/:idcursojuego/cartas",
         name: "juego-memoria",
@@ -450,7 +471,6 @@ const routes = [
         props: true,
         meta: { requiresAuth: true },
       },
-      // 🃏 Juego de Memoria (Cartas) — estudiante
       {
         path: "juego/cartas/:idcursojuego/play",
         name: "juego-memoria-play",
@@ -459,7 +479,6 @@ const routes = [
         meta: { hideHeader: true, hideDrawer: true, public: true },
       },
 
-      // ♻️ Configurar Ítems del Juego de Reciclaje (profesor)
       {
         path: "cursos/:idcurso/unidad/:idunidad/juegos/:idcursojuego/reciclaje",
         name: "juego-reciclaje",
@@ -468,7 +487,6 @@ const routes = [
         meta: { requiresAuth: true },
       },
 
-      // ♻️ Juego de Reciclaje — vista estudiante
       {
         path: "juego/reciclaje/:idcursojuego/play",
         name: "juego-reciclaje-play",
@@ -476,12 +494,9 @@ const routes = [
         meta: { hideHeader: true, hideDrawer: true, public: true },
       },
 
-      // (Opcional) 🧭 Redirección de legacy "juegos-curso" → nueva ruta por unidad
       {
         path: "cursos/:idcurso/juegos",
         redirect: (to) => {
-          // Si aún navegan a la ruta vieja, redirige a una unidad conocida (reemplaza :idunidad por la que corresponda en tu flujo)
-          // Aquí dejamos un placeholder para no romper la app.
           return {
             name: "juegos-unidad",
             params: {
@@ -491,6 +506,7 @@ const routes = [
           };
         },
       },
+
       // ===============================
       // 🎮 JUEGOS ESTUDIANTE
       // ===============================
@@ -508,7 +524,6 @@ const routes = [
         props: true,
         meta: { requiresAuth: true },
       },
-      // 🧩 Juego de Mecanografía (estudiante)
       {
         path: "juego/mecanografia/:idcursojuego/play",
         name: "juego-mecanografia-play",
@@ -564,7 +579,7 @@ const routes = [
       },
 
       // ===============================
-      // 👨‍🏫 Navegación PROFESOR (mismo flujo)
+      // 👨‍🏫 Navegación PROFESOR
       // ===============================
       {
         path: "profesor/cursos/licencias",

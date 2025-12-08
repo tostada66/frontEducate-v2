@@ -1,5 +1,16 @@
 <template>
   <q-page class="reciclaje-lluvia-page">
+    <!-- 🌌 Fondo animado -->
+    <div class="bubble-bg">
+      <div class="bubble bubble-1" />
+      <div class="bubble bubble-2" />
+      <div class="bubble bubble-3" />
+      <div class="bubble bubble-4" />
+    </div>
+    <div class="wave-bg">
+      <div class="wave" />
+    </div>
+
     <!-- 🔹 Contador inicial -->
     <transition name="fade">
       <div v-if="mostrandoCuenta" class="cuenta-float">
@@ -11,8 +22,8 @@
     <div class="play-wrapper">
       <!-- 🟢 Topbar -->
       <div ref="topbarEl" class="topbar">
-        <div class="left">
-          <q-icon name="recycling" size="28px" />
+        <div class="left row items-center q-gutter-xs">
+          <q-icon name="calculate" size="28px" />
           <span class="titulo">{{ headerTitle }}</span>
         </div>
 
@@ -24,8 +35,10 @@
         </div>
 
         <div class="right row items-center q-gutter-sm">
-          <q-badge class="stat-badge" color="amber-7">⭐ {{ puntaje }}</q-badge>
-          <q-badge class="stat-badge" color="red-6">❌ {{ errores }}</q-badge>
+          <q-badge class="stat-badge" color="amber-7">
+            ⭐ {{ puntaje }}
+          </q-badge>
+          <q-badge class="stat-badge" color="red-6"> ❌ {{ errores }} </q-badge>
           <q-btn
             dense
             rounded
@@ -33,12 +46,13 @@
             color="negative"
             icon="logout"
             label="Salir"
+            class="btn-salir"
             @click="finalizarJuego(true)"
           />
         </div>
       </div>
 
-      <!-- 🚮 Zona de juego -->
+      <!-- 🎮 Zona de juego -->
       <div
         class="game-area"
         ref="gameArea"
@@ -60,31 +74,36 @@
             <q-img
               v-if="item.imagen_url"
               :src="item.imagen_url"
-              style="width: 84px; height: 84px; border-radius: 10px"
+              style="width: 84px; height: 84px; border-radius: 12px"
             />
-            <div v-else class="item-nombre">{{ item.nombre }}</div>
+            <div v-else class="item-nombre">
+              {{ item.nombre || "Operación" }}
+            </div>
           </div>
         </transition-group>
 
         <!-- 🟩 Línea del piso -->
         <div class="ground-line" :style="{ bottom: groundOffset + 'px' }"></div>
 
-        <!-- 🗑️ Contenedores -->
+        <!-- 📚 Contenedores (tipos de operación) -->
         <div class="bins-area" ref="binsArea">
           <div
             v-for="bin in categorias"
             :key="bin.value"
-            class="bin"
-            :class="{
-              glow: hoveredBin === bin.value,
-              correcto: binEstado[bin.value] === 'ok',
-              incorrecto: binEstado[bin.value] === 'fail',
-            }"
+            :class="[
+              'bin',
+              `bin--${bin.value}`,
+              {
+                glow: hoveredBin === bin.value,
+                correcto: binEstado[bin.value] === 'ok',
+                incorrecto: binEstado[bin.value] === 'fail',
+              },
+            ]"
             @dragover.prevent="hoveredBin = bin.value"
             @dragleave="hoveredBin = null"
             @drop="onDrop(bin.value)"
           >
-            <q-icon :name="bin.icon" size="40px" />
+            <q-icon :name="bin.icon" size="36px" />
             <div class="bin-label">{{ bin.label }}</div>
           </div>
         </div>
@@ -141,13 +160,18 @@ const binsArea = ref(null);
 const gameHeight = ref(720);
 const groundOffset = ref(140);
 
+/**
+ * 📚 Categorías = tipos de operación
+ * Los values DEBEN coincidir con lo que guardas en el editor:
+ *  - suma, resta, multiplicacion, division, fraccion, potencia
+ */
 const categorias = [
-  { label: "Orgánico", value: "organico", icon: "eco" },
-  { label: "Plástico", value: "plastico", icon: "delete_outline" },
-  { label: "Papel", value: "papel", icon: "description" },
-  { label: "Vidrio", value: "vidrio", icon: "wine_bar" },
-  { label: "Metal", value: "metal", icon: "build" },
-  { label: "Otros", value: "otros", icon: "help_outline" },
+  { label: "Suma", value: "suma", icon: "add" },
+  { label: "Resta", value: "resta", icon: "remove" },
+  { label: "Multiplicación", value: "multiplicacion", icon: "clear" },
+  { label: "División", value: "division", icon: "percent" },
+  { label: "Fracción", value: "fraccion", icon: "functions" },
+  { label: "Potencia", value: "potencia", icon: "superscript" },
 ];
 
 const items = ref([]);
@@ -161,7 +185,7 @@ const tiempo = ref(0);
 
 let cronometro = null;
 let animFrame = null;
-let spawnTimer = null; // ← scheduler con setTimeout encadenado
+let spawnTimer = null;
 let resizeObs = null;
 
 const hoveredBin = ref(null);
@@ -171,7 +195,7 @@ let draggedItem = null;
 const mostrandoCuenta = ref(false);
 const cuentaRestante = ref(3);
 
-const headerTitle = "Recicla correctamente los residuos";
+const headerTitle = "Arrastra cada operación a su tipo correcto";
 
 /* 🔢 Procesados reales (cada clon cuenta aparte) */
 const procesados = computed(
@@ -235,7 +259,7 @@ async function cargar() {
     }));
     totalItems.value = items.value.length;
 
-    // 3...2...1 y en 0 arranca el juego (scheduler lanza el primer ítem)
+    // 3...2...1 y en 0 arranca el juego
     mostrandoCuenta.value = true;
     cuentaRestante.value = 3;
     const t = setInterval(() => {
@@ -244,10 +268,10 @@ async function cargar() {
         clearInterval(t);
         mostrandoCuenta.value = false;
 
-        iniciarJuego(); // arranca cronómetro, scheduler de 4s y bucle de caída
+        iniciarJuego();
         $q.notify({
           type: "positive",
-          message: "¡Comienza a reciclar!",
+          message: "¡Comienza a clasificar operaciones!",
           position: "top",
         });
       }
@@ -263,11 +287,10 @@ async function cargar() {
 /* ================== Juego ================== */
 function iniciarJuego() {
   iniciarCronometro();
-  startSpawnCadence(); // ← primer ítem en t=0 y luego cada 4s
+  startSpawnCadence();
   loopCaida();
 }
 
-/** Scheduler: 1 ítem cada 4s. El primero se lanza en t=0. */
 function startSpawnCadence() {
   clearSpawnTimer();
 
@@ -275,23 +298,20 @@ function startSpawnCadence() {
     const next = items.value.find((i) => !i.activo && !i.procesado);
     if (next) {
       next.activo = true;
-      next.y = -40; // aparece visible enseguida
+      next.y = -40;
       const width = gameArea.value?.clientWidth || 900;
       next.x = Math.max(70, Math.min(width - 70, Math.random() * width));
     }
 
-    // ¿Quedan por lanzar?
     const quedanPendientes = items.value.some((i) => !i.activo && !i.procesado);
     if (!quedanPendientes) {
       clearSpawnTimer();
       return;
     }
 
-    // agenda el siguiente en 4s exactos
     spawnTimer = setTimeout(spawnOne, SPAWN_MS);
   };
 
-  // t = 0 (primer ítem)
   spawnOne();
 }
 
@@ -328,7 +348,7 @@ function loopCaida() {
         puntaje.value = Math.max(0, puntaje.value - 10);
         $q.notify({
           type: "negative",
-          message: `❌ ${item.nombre} cayó al suelo`,
+          message: `❌ ${item.nombre || "Operación"} se perdió`,
           position: "top",
           timeout: 700,
         });
@@ -352,23 +372,25 @@ function onDrop(tipoBin) {
 
   if (draggedItem.tipo === tipoBin) {
     binEstado.value[tipoBin] = "ok";
-    setTimeout(() => (binEstado.value[tipoBin] = null), 300);
+    setTimeout(() => (binEstado.value[tipoBin] = null), 250);
     aciertos.value++;
     puntaje.value += 50;
     $q.notify({
       type: "positive",
-      message: `✅ ${draggedItem.nombre} reciclado correctamente`,
+      message: `✅ ${
+        draggedItem.nombre || "Operación"
+      } clasificada correctamente`,
       position: "top",
       timeout: 700,
     });
   } else {
     binEstado.value[tipoBin] = "fail";
-    setTimeout(() => (binEstado.value[tipoBin] = null), 300);
+    setTimeout(() => (binEstado.value[tipoBin] = null), 250);
     errores.value++;
     puntaje.value = Math.max(0, puntaje.value - 10);
     $q.notify({
       type: "negative",
-      message: `❌ ${draggedItem.nombre} en contenedor equivocado`,
+      message: `❌ ${draggedItem.nombre || "Operación"} en tipo equivocado`,
       position: "top",
       timeout: 700,
     });
@@ -386,7 +408,7 @@ function onDrop(tipoBin) {
 function finalizarJuego(irResultado = false) {
   cancelAnimationFrame(animFrame);
   limpiarCronometro();
-  clearSpawnTimer(); // ← importante
+  clearSpawnTimer();
 
   if (!intentoGuardado.value) guardarIntento(irResultado);
   else if (irResultado) goResultado();
@@ -465,19 +487,142 @@ onBeforeUnmount(() => {
 });
 </script>
 
-<style scoped>
+<style lang="scss" scoped>
+// 🎨 Paleta compartida
+$primary: #b83a2d;
+$accent: #ff6b6b;
+$secondary: #ecf0f1;
+$bg-dark: #111836;
+$bg-card: #19193b;
+
+/* 🌌 Fondo general */
 .reciclaje-lluvia-page {
   min-height: 100vh;
-  background: linear-gradient(180deg, #063e24, #001c10 80%);
-  color: #fff;
+  background: radial-gradient(circle at 15% 0%, #1f274f, $bg-dark 70%);
+  color: $secondary;
   overflow: hidden;
   position: relative;
+  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
 }
 
+/* 🔮 Burbujas */
+.bubble-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.bubble {
+  position: absolute;
+  border-radius: 50%;
+  opacity: 0.22;
+  animation: bubbleFloat 20s infinite ease-in-out;
+
+  &.bubble-1 {
+    width: 140px;
+    height: 140px;
+    background: radial-gradient(circle, $accent, $primary);
+    left: 8%;
+    top: 10%;
+  }
+
+  &.bubble-2 {
+    width: 110px;
+    height: 110px;
+    background: radial-gradient(circle, #f39c12, $accent);
+    right: 8%;
+    top: 20%;
+    animation-delay: 4s;
+  }
+
+  &.bubble-3 {
+    width: 260px;
+    height: 260px;
+    background: radial-gradient(circle, $primary, $bg-card);
+    right: 14%;
+    bottom: -10%;
+    animation-delay: 8s;
+  }
+
+  &.bubble-4 {
+    width: 90px;
+    height: 90px;
+    background: radial-gradient(circle, $accent, transparent);
+    left: 25%;
+    bottom: 12%;
+    animation-delay: 12s;
+  }
+}
+
+@keyframes bubbleFloat {
+  0%,
+  100% {
+    transform: translateY(100vh) scale(0.8) rotate(0deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.38;
+  }
+  50% {
+    transform: translateY(0) scale(1);
+    opacity: 0.48;
+  }
+  80% {
+    opacity: 0.28;
+  }
+  100% {
+    transform: translateY(-25vh) scale(1.08) rotate(360deg);
+    opacity: 0;
+  }
+}
+
+/* 🌊 Ondas inferiores */
+.wave-bg {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 200px;
+  background: linear-gradient(180deg, transparent, rgba(255, 107, 107, 0.08));
+  z-index: 1;
+  pointer-events: none;
+}
+
+.wave {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 200%;
+  height: 100px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(184, 58, 45, 0.2),
+    transparent,
+    rgba(255, 107, 107, 0.24),
+    transparent
+  );
+  animation: wave 16s ease-in-out infinite;
+}
+
+@keyframes wave {
+  0%,
+  100% {
+    transform: translateX(-50%) rotate(0deg);
+  }
+  50% {
+    transform: translateX(-50%) rotate(180deg);
+  }
+}
+
+/* 🎮 Contenedor */
 .play-wrapper {
   max-width: 1200px;
   margin: 0 auto;
   padding: 18px 16px 96px;
+  position: relative;
+  z-index: 2;
 }
 
 /* HUD */
@@ -488,28 +633,40 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: rgba(255, 255, 255, 0.08);
-  border-radius: 14px;
-  padding: 10px 14px;
-  margin-bottom: 12px;
+  background: rgba(25, 25, 59, 0.9);
+  border-radius: 16px;
+  padding: 10px 16px;
+  margin-bottom: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.7);
 }
+
 .titulo {
   font-weight: 800;
-  letter-spacing: 0.3px;
+  letter-spacing: 0.4px;
   margin-left: 6px;
+  color: $secondary;
 }
+
 .stat-badge {
   font-size: 0.95rem;
   padding: 6px 12px;
   border-radius: 999px;
 }
 
+.btn-salir {
+  border-radius: 999px;
+  font-weight: 600;
+}
+
 /* Área de juego */
 .game-area {
   position: relative;
   width: 100%;
-  border-radius: 14px;
-  background: rgba(0, 60, 30, 0.28);
+  border-radius: 18px;
+  background: radial-gradient(circle at 10% 0, #26284e, $bg-card 65%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 25px 55px rgba(0, 0, 0, 0.85);
   overflow: hidden;
 }
 
@@ -528,15 +685,18 @@ onBeforeUnmount(() => {
   position: absolute;
   transition: top 0.06s linear;
 }
+
 .item-nombre {
   width: 84px;
   height: 84px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
   font-weight: 800;
+  color: $secondary;
+  border: 1px solid rgba(255, 255, 255, 0.22);
 }
 
 /* Contenedores */
@@ -548,32 +708,73 @@ onBeforeUnmount(() => {
   display: flex;
   justify-content: space-around;
   align-items: center;
+  padding: 0 10px 4px;
 }
+
+/* 🎨 Colores distintos por tipo de operación */
 .bin {
-  border: 2px dashed rgba(255, 255, 255, 0.35);
-  border-radius: 12px;
-  padding: 10px;
+  border-radius: 16px;
+  padding: 10px 8px;
   text-align: center;
   width: 128px;
   transition: all 0.25s ease;
+  background: rgba(0, 0, 0, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: $secondary;
+  backdrop-filter: blur(10px);
 }
+
+/* Colores base (cuando no está glow / correcto / incorrecto) */
+.bin--suma {
+  background: rgba(46, 204, 113, 0.18);
+  border-color: rgba(46, 204, 113, 0.7);
+}
+
+.bin--resta {
+  background: rgba(231, 76, 60, 0.18);
+  border-color: rgba(231, 76, 60, 0.7);
+}
+
+.bin--multiplicacion {
+  background: rgba(155, 89, 182, 0.18);
+  border-color: rgba(155, 89, 182, 0.7);
+}
+
+.bin--division {
+  background: rgba(52, 152, 219, 0.18);
+  border-color: rgba(52, 152, 219, 0.7);
+}
+
+.bin--fraccion {
+  background: rgba(26, 188, 156, 0.18);
+  border-color: rgba(26, 188, 156, 0.7);
+}
+
+.bin--potencia {
+  background: rgba(241, 196, 15, 0.18);
+  border-color: rgba(241, 196, 15, 0.7);
+}
+
+/* Estados de feedback sobrescriben el color base */
 .bin.glow {
   background: rgba(0, 255, 136, 0.12);
-  border-color: rgba(0, 255, 136, 0.5);
+  border-color: rgba(0, 255, 136, 0.55);
 }
+
 .bin.correcto {
-  background: rgba(0, 255, 136, 0.25);
+  background: rgba(0, 255, 136, 0.22);
   border-color: #00ff88;
-  box-shadow: 0 0 18px #00ff88;
+  box-shadow: 0 0 14px rgba(0, 255, 136, 0.8);
 }
+
 .bin.incorrecto {
-  background: rgba(255, 77, 77, 0.25);
+  background: rgba(255, 77, 77, 0.22);
   border-color: #ff4d4d;
-  box-shadow: 0 0 18px #ff4d4d;
+  box-shadow: 0 0 14px rgba(255, 77, 77, 0.8);
 }
+
 .bin-label {
   font-weight: 800;
-  color: #fff;
   margin-top: 5px;
 }
 
@@ -585,7 +786,9 @@ onBeforeUnmount(() => {
   bottom: 20px;
   display: flex;
   justify-content: center;
+  z-index: 10;
 }
+
 .btn-finalizar {
   border-radius: 999px;
   padding: 12px 28px;
@@ -603,6 +806,7 @@ onBeforeUnmount(() => {
   justify-content: center;
   z-index: 30;
 }
+
 .cuenta-num {
   font-size: clamp(3rem, 7vw, 6rem);
   font-weight: 900;
@@ -610,6 +814,7 @@ onBeforeUnmount(() => {
   text-shadow: 0 0 20px rgba(255, 205, 77, 0.9);
   animation: pop 1s ease infinite;
 }
+
 @keyframes pop {
   0%,
   100% {
@@ -628,5 +833,23 @@ onBeforeUnmount(() => {
 .fade-enter-from,
 .fade-leave-to {
   opacity: 0;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .topbar {
+    flex-direction: column;
+    gap: 8px;
+    align-items: flex-start;
+  }
+
+  .bins-area {
+    gap: 6px;
+  }
+
+  .bin {
+    width: 110px;
+    padding: 8px 6px;
+  }
 }
 </style>

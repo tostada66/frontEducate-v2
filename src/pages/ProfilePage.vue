@@ -46,11 +46,11 @@
             type="file"
             class="hidden"
             accept="image/*"
-            @change="uploadFoto"
+            @change="previewFoto"
           />
         </div>
 
-        <!-- 📋 Datos básicos -->
+        <!-- 📋 Datos básicos (traídos de Pinia) -->
         <div class="col">
           <q-input
             v-model="form.nombreusuario"
@@ -107,32 +107,18 @@
 
       <q-separator color="white" />
 
-      <!-- 🌐 Datos extendidos -->
+      <!-- 🌐 Datos del estudiante (escuela + bio) -->
       <q-card-section>
         <q-input
-          v-model="form.linkedin_url"
-          label="LinkedIn"
-          outlined
-          dense
-          class="campo-perfil"
-        />
-        <q-input
-          v-model="form.github_url"
-          label="GitHub"
-          outlined
-          dense
-          class="campo-perfil"
-        />
-        <q-input
-          v-model="form.web_url"
-          label="Sitio Web"
+          v-model="form.escuela"
+          label="Escuela / Colegio (opcional)"
           outlined
           dense
           class="campo-perfil"
         />
         <q-input
           v-model="form.bio"
-          label="Biografía"
+          label="Biografía / Sobre mí (opcional)"
           type="textarea"
           outlined
           dense
@@ -157,28 +143,32 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from "vue";
-import { useRoute, useRouter } from "vue-router";
+import { ref, computed, onMounted, watch } from "vue";
+import { useRouter } from "vue-router";
 import { api } from "boot/axios";
+import { useRegistroEstudianteStore } from "src/stores/RegistroEstudianteStore";
 
-const route = useRoute();
 const router = useRouter();
-const idusuario = route.query.idusuario;
+const registroStore = useRegistroEstudianteStore();
 
+/**
+ * FORM LOCAL: aquí mezclamos datos del store + campos extra del estudiante
+ */
 const form = ref({
-  idusuario,
   nombreusuario: "",
   telefono: "",
   nivelacademico: "",
-  linkedin_url: "",
-  github_url: "",
-  web_url: "",
+  escuela: "",
   bio: "",
 });
 
-const fotoUrl = ref(null);
-const categoriasSeleccionadas = ref([]);
 const loading = ref(false);
+
+/**
+ * Foto (solo preview aquí). El archivo se manda en el POST final.
+ */
+const fotoUrl = ref(null);
+const fotoFile = ref(null);
 
 const iniciales = computed(() =>
   form.value.nombreusuario
@@ -186,68 +176,146 @@ const iniciales = computed(() =>
     : "U"
 );
 
-const fileInput = ref(null);
-function pickFile() {
-  fileInput.value && fileInput.value.click();
-}
+/**
+ * Catálogo de categorías y nombres seleccionados
+ */
+const catalogoCategorias = ref([]);
 
-async function uploadFoto(e) {
-  const file = e.target.files[0];
-  if (!file) return;
-  const fd = new FormData();
-  fd.append("idusuario", idusuario);
-  fd.append("foto", file);
-  try {
-    const { data } = await api.post("/register/estudiante/foto", fd, {
-      headers: { "Content-Type": "multipart/form-data" },
-    });
-    fotoUrl.value = data.user.foto_url;
-  } catch (err) {
-    console.error("❌ Error subiendo foto:", err);
+const categoriasSeleccionadas = computed(() => {
+  if (!catalogoCategorias.value.length) return [];
+  const ids = registroStore.intereses || [];
+  return catalogoCategorias.value
+    .filter((c) => ids.includes(c.idcategoria))
+    .map((c) => c.nombre);
+});
+
+/* ---------- Foto ---------- */
+const fileInput = ref(null);
+
+function pickFile() {
+  if (fileInput.value) {
+    fileInput.value.click();
   }
 }
 
-async function saveProfile() {
-  loading.value = true;
+function previewFoto(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  fotoFile.value = file;
+  fotoUrl.value = URL.createObjectURL(file);
+}
+
+/* ---------- Cargar datos desde el store + catálogo ---------- */
+async function loadFromDraft() {
+  const cuenta = registroStore.cuenta;
+
+  // Si no hay datos en el store, algo se saltó → volvemos al paso 1
+  if (!cuenta || !cuenta.correo) {
+    router.replace({ name: "register" });
+    return;
+  }
+
+  // Rellenar datos básicos solo-lectura
+  form.value.nombreusuario = cuenta.nombreusuario || "";
+  form.value.telefono = cuenta.telefono || "";
+  form.value.nivelacademico = registroStore.nivel || "";
+
+  // 🔹 Restaurar escuela y bio guardados en el store/localStorage
+  form.value.escuela = registroStore.escuela || "";
+  form.value.bio = registroStore.bio || "";
+
+  // Cargar catálogo de categorías para mostrar nombres
   try {
-    const payload = {
-      idusuario: form.value.idusuario,
-      linkedin_url: form.value.linkedin_url,
-      github_url: form.value.github_url,
-      web_url: form.value.web_url,
-      bio: form.value.bio,
-    };
-    await api.post("/register/estudiante/profile", payload);
+    const { data } = await api.get("/categorias");
+    catalogoCategorias.value = data;
+  } catch (err) {
+    console.error("❌ Error cargando catálogo de categorías:", err);
+  }
+}
+
+/* ---------- Sincronizar escuela + bio con el store en caliente ---------- */
+watch(
+  () => [form.value.escuela, form.value.bio],
+  ([escuela, bio]) => {
+    registroStore.setEscuelaBio({ escuela, bio });
+  }
+);
+
+/* ---------- Guardar TODO usando las rutas existentes ---------- */
+async function saveProfile() {
+  const cuenta = registroStore.cuenta;
+
+  // Seguridad: si no viene del flujo, lo mando al primer paso
+  if (!cuenta || !cuenta.correo) {
+    router.replace({ name: "register" });
+    return;
+  }
+
+  loading.value = true;
+
+  try {
+    // 1) Crear usuario general
+    const { data } = await api.post("/register", {
+      idrol: cuenta.idrol,
+      nombres: cuenta.nombres,
+      apellidos: cuenta.apellidos,
+      correo: cuenta.correo,
+      nombreusuario: cuenta.nombreusuario,
+      telefono: cuenta.telefono,
+      password: cuenta.password,
+      password_confirmation: cuenta.password_confirmation,
+    });
+
+    const idusuario =
+      data.user?.idusuario ?? data.user?.id ?? data.idusuario ?? data.id;
+
+    if (!idusuario) {
+      throw new Error("No se pudo obtener el idusuario del registro.");
+    }
+
+    // 2) Guardar datos del estudiante: nivel + escuela + bio
+    if (registroStore.nivel) {
+      await api.post("/register/estudiante/nivel", {
+        idusuario,
+        nivelacademico: registroStore.nivel,
+        // usamos lo que está en el store (ya sync con el form)
+        escuela: registroStore.escuela || null,
+        bio: registroStore.bio || null,
+      });
+    }
+
+    // 3) Guardar intereses/categorías
+    if (registroStore.intereses && registroStore.intereses.length > 0) {
+      await api.post("/register/estudiante/intereses", {
+        idusuario,
+        categorias: registroStore.intereses,
+      });
+    }
+
+    // 4) Subir foto de perfil (si el usuario eligió una)
+    if (fotoFile.value) {
+      const fdFoto = new FormData();
+      fdFoto.append("idusuario", idusuario);
+      fdFoto.append("foto", fotoFile.value);
+
+      await api.post("/register/estudiante/foto", fdFoto, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+    }
+
+    // 5) Limpiar borradores y volver al login
+    registroStore.reset();
     router.replace({ name: "login" });
   } catch (err) {
-    console.error("❌ Error guardando perfil:", err);
+    console.error("❌ Error finalizando registro:", err?.response?.data || err);
   } finally {
     loading.value = false;
   }
 }
 
-async function loadProfile() {
-  try {
-    const { data } = await api.get(`/register/estudiante/show/${idusuario}`);
-    const u = data.user;
-    form.value = {
-      idusuario,
-      nombreusuario: u.nombreusuario || "",
-      telefono: u.telefono || "",
-      nivelacademico: u.nivelacademico || "",
-      linkedin_url: u.linkedin_url || "",
-      github_url: u.github_url || "",
-      web_url: u.web_url || "",
-      bio: u.bio || "",
-    };
-    categoriasSeleccionadas.value = u.categorias.map((c) => c.nombre);
-    fotoUrl.value = u.foto_url;
-  } catch (err) {
-    console.error("❌ Error cargando perfil:", err);
-  }
-}
-
-onMounted(loadProfile);
+onMounted(() => {
+  loadFromDraft();
+});
 </script>
 
 <style scoped>
@@ -345,7 +413,7 @@ onMounted(loadProfile);
   }
 }
 
-/* 💙 Card tipo glass como la de docente */
+/* 💙 Card tipo glass */
 .perfil-card {
   position: relative;
   z-index: 2;
@@ -397,7 +465,7 @@ onMounted(loadProfile);
   border-radius: 10px;
 }
 
-/* Inputs estilo docente */
+/* Inputs */
 .campo-perfil {
   margin-bottom: 0.4rem;
 }
@@ -442,6 +510,7 @@ onMounted(loadProfile);
   font-weight: 600;
   transition: 0.25s;
 }
+
 .chip-luminoso:hover {
   transform: translateY(-2px);
   box-shadow: 0 0 20px rgba(255, 200, 200, 0.9);

@@ -1,7 +1,18 @@
 <template>
-  <q-page class="examen-play-page flex flex-center q-pa-lg bg-violet-gradient">
+  <q-page class="examen-play-page flex flex-center q-pa-lg">
+    <!-- 🔵 Fondo dinámico -->
+    <div class="bubble-bg">
+      <div class="bubble bubble-1" />
+      <div class="bubble bubble-2" />
+      <div class="bubble bubble-3" />
+      <div class="bubble bubble-4" />
+    </div>
+    <div class="wave-bg">
+      <div class="wave" />
+    </div>
+
     <!-- ⏳ Loader -->
-    <div v-if="loading" class="text-center text-white q-mt-xl">
+    <div v-if="loading" class="loader-container">
       <q-spinner-hourglass color="white" size="60px" />
       <div class="q-mt-md">Cargando examen...</div>
     </div>
@@ -12,13 +23,15 @@
       class="quiz-card shadow-10 q-pa-md relative-position"
     >
       <!-- 💜 Encabezado -->
-      <q-card-section class="text-center relative-position">
-        <div class="titulo-examen neon-text">{{ examen?.titulo }}</div>
+      <q-card-section class="text-center relative-position header-section">
+        <div class="titulo-examen">
+          {{ examen?.titulo }}
+        </div>
 
         <!-- 🔹 Número de pregunta -->
-        <div class="pregunta-contador text-white q-mt-xs">
+        <div class="pregunta-contador">
           <span>Pregunta</span>
-          <span class="numero"> {{ indiceActual + 1 }} </span>
+          <span class="numero">{{ indiceActual + 1 }}</span>
           <span>de {{ preguntas.length }}</span>
         </div>
 
@@ -38,10 +51,8 @@
       <!-- 🕰 Tiempo -->
       <div class="flex flex-center q-my-sm">
         <div class="timer-container">
-          <q-icon name="hourglass_empty" class="timer-icon" size="28px" />
-          <span class="text-white text-bold q-ml-xs"
-            >{{ tiempoRestante }}s</span
-          >
+          <q-icon name="hourglass_empty" class="timer-icon" size="24px" />
+          <span class="timer-text">{{ tiempoRestante }}s</span>
         </div>
       </div>
 
@@ -68,12 +79,11 @@
         </div>
 
         <!-- Opciones -->
-        <div class="column q-gutter-sm">
+        <div class="column q-gutter-sm opciones-wrapper">
           <q-btn
             v-for="(resp, i) in preguntaActual.respuestas"
             :key="i"
             :label="resp.texto"
-            glossy
             no-caps
             :class="['opcion-btn', colorOpcion(i, resp)]"
             @click="seleccionarRespuesta(i, resp)"
@@ -164,7 +174,7 @@ function iniciarTiempo() {
   }, 1000);
 }
 
-// 🟢 Selección de respuesta sin parpadeo
+// 🟢 Selección de respuesta
 async function seleccionarRespuesta(i, respuesta) {
   if (respondida.value) return;
   seleccion.value = i;
@@ -172,7 +182,7 @@ async function seleccionarRespuesta(i, respuesta) {
   await procesarRespuesta(respuesta, false);
 }
 
-// ✅ Procesar la respuesta (incluso sin contestar)
+// ✅ Procesar respuesta (incluye sin contestar)
 async function procesarRespuesta(respuesta, porTiempo) {
   clearInterval(timer);
   clearInterval(intervalAnim);
@@ -180,7 +190,6 @@ async function procesarRespuesta(respuesta, porTiempo) {
   try {
     let data = { correcta: false };
 
-    // Si no hay respuesta, registrar como no respondida
     if (!respuesta) {
       await api.post(`/intentos/${idintento.value}/responder`, {
         idpregunta: preguntaActual.value.idpregunta,
@@ -196,7 +205,6 @@ async function procesarRespuesta(respuesta, porTiempo) {
       if (!data.correcta) vidas.value--;
     }
 
-    // Marcar la correcta antes de mostrar color
     respuestaCorrecta.value = obtenerCorrecta();
     respondida.value = true;
 
@@ -209,7 +217,6 @@ async function procesarRespuesta(respuesta, porTiempo) {
       });
     }
 
-    // Avanzar o finalizar (asegurando registro)
     setTimeout(() => {
       const esUltima = indiceActual.value >= preguntas.value.length - 1;
       if (!esUltima && vidas.value > 0) {
@@ -229,7 +236,7 @@ function obtenerCorrecta() {
   return correcta?.idrespuesta || null;
 }
 
-// 🎨 Colorear opción seleccionada
+// 🎨 Colorear opción
 function colorOpcion(i, resp) {
   if (!respondida.value) return "opcion-default";
   if (resp.idrespuesta === respuestaCorrecta.value) return "opcion-correcta";
@@ -273,110 +280,235 @@ async function finalizarExamen() {
 onMounted(() => loadExamen());
 </script>
 
-<style scoped>
-/* 🌌 Fondo general */
-.bg-violet-gradient {
-  background: radial-gradient(circle at 20% 20%, #3b0a73, #200042 85%);
+<style lang="scss" scoped>
+// 🎨 Paleta compartida
+$primary: #b83a2d;
+$accent: #ff6b6b;
+$secondary: #ecf0f1;
+$bg-dark: #111836;
+$bg-card: #19193b;
+
+/* 🌌 Fondo general con animación */
+.examen-play-page {
+  min-height: 100vh;
+  position: relative;
+  background: radial-gradient(circle at 15% 0%, #222b55, $bg-dark 70%);
+  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  overflow: hidden;
+}
+
+/* Loader centrado por encima del fondo */
+.loader-container {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  color: #fff;
+}
+
+/* ---------- Fondo burbujas ---------- */
+.bubble-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.bubble {
+  position: absolute;
+  border-radius: 50%;
+  opacity: 0.2;
+  animation: bubbleFloat 20s infinite ease-in-out;
+
+  &.bubble-1 {
+    width: 140px;
+    height: 140px;
+    background: radial-gradient(circle, $accent, $primary);
+    left: 8%;
+    top: 12%;
+  }
+
+  &.bubble-2 {
+    width: 110px;
+    height: 110px;
+    background: radial-gradient(circle, #f39c12, $accent);
+    right: 10%;
+    top: 20%;
+    animation-delay: 4s;
+  }
+
+  &.bubble-3 {
+    width: 260px;
+    height: 260px;
+    background: radial-gradient(circle, $primary, $bg-card);
+    right: 15%;
+    bottom: -8%;
+    animation-delay: 8s;
+  }
+
+  &.bubble-4 {
+    width: 90px;
+    height: 90px;
+    background: radial-gradient(circle, $accent, transparent);
+    left: 22%;
+    bottom: 10%;
+    animation-delay: 12s;
+  }
+}
+
+@keyframes bubbleFloat {
+  0%,
+  100% {
+    transform: translateY(100vh) scale(0.8) rotate(0deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.35;
+  }
+  50% {
+    transform: translateY(0) scale(1);
+    opacity: 0.45;
+  }
+  80% {
+    opacity: 0.25;
+  }
+  100% {
+    transform: translateY(-25vh) scale(1.1) rotate(360deg);
+    opacity: 0;
+  }
+}
+
+/* ---------- Ondas inferiores ---------- */
+.wave-bg {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 200px;
+  background: linear-gradient(180deg, transparent, rgba(255, 107, 107, 0.08));
+  z-index: 1;
+  pointer-events: none;
+}
+
+.wave {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 200%;
+  height: 100px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(184, 58, 45, 0.2),
+    transparent,
+    rgba(255, 107, 107, 0.24),
+    transparent
+  );
+  animation: wave 16s ease-in-out infinite;
+}
+
+@keyframes wave {
+  0%,
+  100% {
+    transform: translateX(-50%) rotate(0deg);
+  }
+  50% {
+    transform: translateX(-50%) rotate(180deg);
+  }
 }
 
 /* 📦 Tarjeta principal */
 .quiz-card {
+  position: relative;
+  z-index: 2;
   width: 100%;
-  max-width: 720px;
-  border-radius: 28px;
-  background: linear-gradient(180deg, #6a0dad 0%, #4c0080 100%);
+  max-width: 750px;
+  border-radius: 26px;
+  background: radial-gradient(circle at 10% 0%, #26284e, $bg-card 60%);
   color: white;
-  box-shadow: 0 0 30px rgba(162, 0, 220, 0.3);
+  box-shadow: 0 25px 55px rgba(0, 0, 0, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(18px);
+}
+
+/* Encabezado */
+.header-section {
+  padding-top: 1rem;
+  padding-bottom: 1.5rem;
+  position: relative;
 }
 
 /* ❤️ Vidas */
 .vidas-container {
   position: absolute;
-  top: 10px;
+  top: 8px;
   right: 14px;
   display: flex;
   gap: 4px;
 }
 .vida-icon {
-  filter: drop-shadow(0 0 6px rgba(255, 100, 180, 0.6));
+  filter: drop-shadow(0 0 6px rgba(255, 100, 180, 0.7));
 }
 
 /* 💜 Título */
 .titulo-examen {
-  font-size: 2.6rem;
+  font-size: 2.1rem;
   font-weight: 900;
   color: #ffffff;
   text-transform: capitalize;
-  text-shadow: 0 0 8px #a200dc, 0 0 15px #d86cff, 0 0 25px #c47bff;
+  text-shadow: 0 0 10px #a200dc, 0 0 20px #d86cff, 0 0 30px #c47bff;
   letter-spacing: 1px;
 }
 
 /* 🔹 Número de pregunta */
 .pregunta-contador {
-  font-size: 1.4rem;
+  font-size: 1.2rem;
   font-weight: 700;
   color: #e6d6ff;
   margin-top: 4px;
-  text-shadow: 0 0 6px rgba(255, 255, 255, 0.3), 0 0 12px #a200dc;
+  text-shadow: 0 0 6px rgba(0, 0, 0, 0.7);
 }
 .pregunta-contador .numero {
-  font-size: 1.8rem;
+  font-size: 1.6rem;
   font-weight: 900;
+  margin: 0 6px;
   color: #ffffff;
-  text-shadow: 0 0 12px #b86cff, 0 0 25px #a200dc;
+  text-shadow: 0 0 12px #b86cff, 0 0 22px #a200dc;
 }
 
 /* 🧠 Pregunta */
 .pregunta-texto {
-  font-size: 2rem;
-  font-weight: 800;
+  font-size: 1.6rem;
+  font-weight: 700;
   color: #ffffff;
-  text-transform: capitalize;
   margin-top: 10px;
-  text-shadow: 0 0 10px #a200dc, 0 0 18px #d86cff, 0 0 35px #c47bff;
-  letter-spacing: 0.5px;
-  transition: all 0.3s ease;
+  text-shadow: 0 0 10px #a200dc, 0 0 18px #000;
+  letter-spacing: 0.3px;
 }
 
 /* ⏳ Timer */
 .timer-container {
   display: flex;
   align-items: center;
-  background: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.12);
   border-radius: 999px;
   padding: 6px 16px;
-  box-shadow: 0 0 10px rgba(162, 0, 220, 0.5);
-  font-size: 1.1rem;
+  box-shadow: 0 0 12px rgba(162, 0, 220, 0.55);
+  font-size: 1rem;
   color: #fff;
   font-weight: 700;
-  text-shadow: 0 0 10px #a200dc, 0 0 20px #d86cff;
-  animation: glowPulse 2s ease-in-out infinite alternate;
 }
 .timer-icon {
   color: #fff;
   margin-right: 6px;
-  animation: spin 2s linear infinite;
 }
-@keyframes spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-@keyframes glowPulse {
-  0% {
-    box-shadow: 0 0 8px rgba(162, 0, 220, 0.4);
-  }
-  100% {
-    box-shadow: 0 0 20px rgba(216, 108, 255, 0.8);
-  }
+.timer-text {
+  text-shadow: 0 0 8px #000;
 }
 
 /* 📊 Barra de progreso */
 .progress-chip {
   width: 80%;
+  max-width: 520px;
   height: 12px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.25);
@@ -385,7 +517,7 @@ onMounted(() => loadExamen());
 }
 .progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, #a200dc, #d86cff);
+  background: linear-gradient(90deg, $primary, $accent);
   transition: width 0.05s linear;
 }
 .pulse {
@@ -394,55 +526,68 @@ onMounted(() => loadExamen());
 @keyframes pulseEffect {
   from {
     transform: scale(1);
-    background: rgba(255, 100, 100, 0.4);
+    background: rgba(255, 120, 120, 0.5);
   }
   to {
-    transform: scale(1.03);
-    background: rgba(255, 0, 0, 0.6);
+    transform: scale(1.02);
+    background: rgba(255, 0, 0, 0.7);
   }
 }
 
 /* 🎯 Opciones */
+.opciones-wrapper {
+  max-width: 580px;
+  margin: 0 auto;
+}
+
 .opcion-btn {
   font-weight: 600;
   border-radius: 999px;
-  padding: 14px;
-  font-size: 1.2rem;
-  background: rgba(255, 255, 255, 0.15) !important;
+  padding: 12px 16px;
+  font-size: 1.05rem;
+  background: rgba(255, 255, 255, 0.12) !important;
   color: #fff !important;
-  transition: all 0.25s ease-in-out;
-  border: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  transition: all 0.22s ease-in-out;
 }
 .opcion-btn:hover {
-  transform: scale(1.05);
-  box-shadow: 0 0 12px rgba(162, 0, 220, 0.8);
+  transform: translateY(-1px);
+  box-shadow: 0 0 14px rgba(184, 58, 45, 0.7);
 }
 
 /* ✅ Correcta */
 .opcion-correcta {
   background: linear-gradient(145deg, #00ff66, #39ff14) !important;
-  box-shadow: 0 0 25px rgba(57, 255, 20, 0.85), 0 0 45px rgba(0, 255, 102, 0.6);
-  text-shadow: 0 0 10px #aaff9c;
-  animation: pulseGlow 1.6s infinite alternate;
-}
-@keyframes pulseGlow {
-  from {
-    box-shadow: 0 0 20px rgba(57, 255, 20, 0.6);
-  }
-  to {
-    box-shadow: 0 0 40px rgba(57, 255, 20, 1);
-  }
+
+  box-shadow: 0 0 25px rgba(57, 255, 20, 0.85);
 }
 
 /* ❌ Incorrecta */
 .opcion-incorrecta {
   background: linear-gradient(145deg, #ff1a1a, #ff4d4d) !important;
-  box-shadow: 0 0 25px #ff1a1a, 0 0 45px rgba(255, 26, 26, 0.8);
+  border-color: rgba(255, 26, 26, 0.8) !important;
+  box-shadow: 0 0 22px rgba(255, 26, 26, 0.85);
 }
 
-/* 🌟 Transiciones */
-.q-card,
-.q-btn {
-  transition: all 0.3s ease;
+/* ---------- Responsive ---------- */
+@media (max-width: 768px) {
+  .quiz-card {
+    border-radius: 20px;
+  }
+  .titulo-examen {
+    font-size: 1.7rem;
+  }
+  .pregunta-texto {
+    font-size: 1.35rem;
+  }
+  .pregunta-contador {
+    font-size: 1rem;
+  }
+  .pregunta-contador .numero {
+    font-size: 1.4rem;
+  }
+  .progress-chip {
+    width: 95%;
+  }
 }
 </style>

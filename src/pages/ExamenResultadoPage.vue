@@ -1,5 +1,16 @@
 <template>
   <q-page class="examen-resultado-page q-pa-none">
+    <!-- 🔵 Fondo animado -->
+    <div class="bubble-bg">
+      <div class="bubble bubble-1" />
+      <div class="bubble bubble-2" />
+      <div class="bubble bubble-3" />
+      <div class="bubble bubble-4" />
+    </div>
+    <div class="wave-bg">
+      <div class="wave" />
+    </div>
+
     <!-- 🧭 Hero del examen -->
     <div class="hero-encabezado">
       <img :src="unidadImagen" alt="Imagen unidad" class="hero-img" />
@@ -35,7 +46,7 @@
 
     <!-- 📋 Resultados -->
     <div class="resultados-container">
-      <q-card class="shadow-6 q-pa-xl resultado-card">
+      <q-card class="resultado-card shadow-6 q-pa-xl">
         <div class="text-h5 text-morado text-bold q-mb-md">
           ✨ Resultado del examen ✨
         </div>
@@ -43,7 +54,7 @@
         <q-separator color="grey-4" spaced />
 
         <div
-          class="q-mt-md text-h4 text-bold"
+          class="q-mt-md text-h4 text-bold estado-texto"
           :class="aprobado ? 'text-positive' : 'text-negative'"
         >
           {{ aprobado ? "¡Aprobado! 🎉" : "No aprobado 😞" }}
@@ -73,7 +84,7 @@
           </div>
         </div>
 
-        <!-- 🔸 Nuevas métricas -->
+        <!-- 🔸 Métricas extra -->
         <q-separator color="grey-4" spaced />
 
         <div class="q-mt-lg row justify-evenly text-center q-col-gutter-lg">
@@ -110,6 +121,7 @@
             label="Reintentar examen"
             @click="reintentarExamen"
             rounded
+            class="btn-main"
           />
           <q-btn
             color="green-6"
@@ -118,6 +130,7 @@
             label="Volver a unidad"
             @click="volverUnidad"
             rounded
+            class="btn-secondary"
           />
         </div>
       </q-card>
@@ -163,7 +176,6 @@ async function loadResultado() {
     vidasRestantes.value = data.vidas_restantes;
     aprobado.value = data.aprobado;
 
-    // 👇 Nuevos campos del backend
     correctas.value = data.correctas || 0;
     incorrectas.value = data.incorrectas || 0;
     vacias.value = data.vacias || 0;
@@ -198,13 +210,134 @@ function reintentarExamen() {
 onMounted(() => loadResultado());
 </script>
 
-<style scoped>
-/* 🎨 Fondo general */
+<style lang="scss" scoped>
+// 🎨 Paleta compartida
+$primary: #b83a2d;
+$accent: #ff6b6b;
+$secondary: #ecf0f1;
+$bg-dark: #111836;
+$bg-card: #19193b;
+
+/* 🌌 Fondo general con animación (mismo estilo que examen-play) */
 .examen-resultado-page {
-  background: radial-gradient(circle at 25% 25%, #3b0a73, #1a0033 85%);
   min-height: 100vh;
+  position: relative;
+  background: radial-gradient(circle at 15% 0%, #222b55, $bg-dark 70%);
+  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
+}
+
+/* ---------- Fondo burbujas ---------- */
+.bubble-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.bubble {
+  position: absolute;
+  border-radius: 50%;
+  opacity: 0.2;
+  animation: bubbleFloat 20s infinite ease-in-out;
+
+  &.bubble-1 {
+    width: 140px;
+    height: 140px;
+    background: radial-gradient(circle, $accent, $primary);
+    left: 8%;
+    top: 12%;
+  }
+
+  &.bubble-2 {
+    width: 110px;
+    height: 110px;
+    background: radial-gradient(circle, #f39c12, $accent);
+    right: 10%;
+    top: 20%;
+    animation-delay: 4s;
+  }
+
+  &.bubble-3 {
+    width: 260px;
+    height: 260px;
+    background: radial-gradient(circle, $primary, $bg-card);
+    right: 15%;
+    bottom: -8%;
+    animation-delay: 8s;
+  }
+
+  &.bubble-4 {
+    width: 90px;
+    height: 90px;
+    background: radial-gradient(circle, $accent, transparent);
+    left: 22%;
+    bottom: 10%;
+    animation-delay: 12s;
+  }
+}
+
+@keyframes bubbleFloat {
+  0%,
+  100% {
+    transform: translateY(100vh) scale(0.8) rotate(0deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.35;
+  }
+  50% {
+    transform: translateY(0) scale(1);
+    opacity: 0.45;
+  }
+  80% {
+    opacity: 0.25;
+  }
+  100% {
+    transform: translateY(-25vh) scale(1.1) rotate(360deg);
+    opacity: 0;
+  }
+}
+
+/* ---------- Ondas inferiores ---------- */
+.wave-bg {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 200px;
+  background: linear-gradient(180deg, transparent, rgba(255, 107, 107, 0.08));
+  z-index: 1;
+  pointer-events: none;
+}
+
+.wave {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 200%;
+  height: 100px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(184, 58, 45, 0.2),
+    transparent,
+    rgba(255, 107, 107, 0.24),
+    transparent
+  );
+  animation: wave 16s ease-in-out infinite;
+}
+
+@keyframes wave {
+  0%,
+  100% {
+    transform: translateX(-50%) rotate(0deg);
+  }
+  50% {
+    transform: translateX(-50%) rotate(180deg);
+  }
 }
 
 /* 🧭 Hero superior */
@@ -214,6 +347,7 @@ onMounted(() => loadResultado());
   height: 260px;
   overflow: hidden;
   border-bottom: 3px solid rgba(162, 0, 220, 0.4);
+  z-index: 2;
 }
 .hero-img {
   width: 100%;
@@ -224,7 +358,7 @@ onMounted(() => loadResultado());
 .hero-overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0.2));
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.78), rgba(0, 0, 0, 0.25));
   display: flex;
   align-items: flex-end;
 }
@@ -236,7 +370,7 @@ onMounted(() => loadResultado());
   height: 100%;
 }
 
-/* 📘 Texto unidad */
+/* 📘 Info unidad */
 .unidad-info {
   margin-left: 5px;
 }
@@ -262,33 +396,40 @@ onMounted(() => loadResultado());
   transition: all 0.3s ease;
 }
 .boton-volver:hover {
-  transform: scale(1.05);
+  transform: translateY(-1px);
 }
 
-/* 🧾 Contenedor resultados */
+/* 🧾 Contenedor de la tarjeta */
 .resultados-container {
   flex: 1;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 60px 20px;
+  position: relative;
+  z-index: 2;
 }
 
-/* 📊 Tarjeta */
+/* 📊 Tarjeta principal (similar a quiz-card) */
 .resultado-card {
-  max-width: 720px;
+  max-width: 750px;
+  width: 100%;
   border-radius: 26px;
   padding: 40px;
-  background: linear-gradient(180deg, #4b0082, #2a005a);
+  background: radial-gradient(circle at 10% 0%, #26284e, $bg-card 60%);
   color: white;
-  box-shadow: 0 0 25px rgba(162, 0, 220, 0.6), 0 0 55px rgba(120, 0, 255, 0.3);
-  backdrop-filter: blur(6px) brightness(1.1);
+  box-shadow: 0 25px 55px rgba(0, 0, 0, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(18px);
 }
 
 /* Textos */
 .text-morado {
-  color: #d2a8ff;
-  text-shadow: 0 0 8px #b86cff, 0 0 16px #a200dc;
+  color: $secondary;
+  text-shadow: 0 0 8px rgba(0, 0, 0, 0.6);
+}
+.estado-texto {
+  margin-bottom: 8px;
 }
 .text-positive {
   color: #00ff88 !important;
@@ -301,14 +442,14 @@ onMounted(() => loadResultado());
 
 /* Bloques de info */
 .resultado-card .row > div {
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.06);
   padding: 16px 24px;
   border-radius: 16px;
-  transition: transform 0.3s ease;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
 }
 .resultado-card .row > div:hover {
-  transform: scale(1.05);
-  box-shadow: 0 0 15px rgba(162, 0, 220, 0.6);
+  transform: translateY(-2px);
+  box-shadow: 0 0 18px rgba(184, 58, 45, 0.7);
 }
 
 /* Botones */
@@ -316,20 +457,40 @@ onMounted(() => loadResultado());
   font-weight: 600;
   border-radius: 999px;
   padding: 10px 24px;
-  transition: all 0.3s ease;
+  transition: all 0.25s ease;
 }
-.q-btn[color="deep-purple-6"] {
-  background: linear-gradient(90deg, #a200dc, #7a00ff) !important;
-  box-shadow: 0 0 15px rgba(162, 0, 220, 0.7);
+.btn-main {
+  background: linear-gradient(135deg, $primary, $accent) !important;
+  box-shadow: 0 0 15px rgba(184, 58, 45, 0.7);
+  color: #fff !important;
 }
-.q-btn[color="green-6"] {
-  background: linear-gradient(90deg, #00ff88, #39ff14) !important;
+.btn-secondary {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  color: $secondary !important;
+}
+.q-btn:hover {
+  transform: translateY(-1px);
 }
 
 /* Separadores */
 .q-separator {
-  opacity: 0.3;
+  opacity: 0.25;
   margin: 10px 0;
   border-color: rgba(255, 255, 255, 0.2);
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 768px) {
+  .resultado-card {
+    border-radius: 20px;
+    padding: 28px 18px;
+  }
+  .unidad-titulo {
+    font-size: 1.7rem;
+  }
+  .resultados-container {
+    padding: 40px 10px;
+  }
 }
 </style>

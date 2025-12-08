@@ -3,26 +3,85 @@
     <!-- 🧑‍🏫 Encabezado -->
     <div class="titulo-licencia q-mb-md">Mis Cursos y Estado de Licencia</div>
 
-    <!-- 🔘 Filtros -->
-    <div class="row justify-center q-mb-lg">
-      <q-btn-toggle
-        v-model="estadoFiltro"
-        toggle-color="primary"
-        unelevated
-        glossy
-        spread
-        rounded
-        class="toggle-licencia"
-        :options="[
-          { label: 'Todos', value: 'todos' },
-          { label: 'Borrador', value: 'borrador' },
-          { label: 'En revisión', value: 'en_revision' },
-          { label: 'Oferta Enviada', value: 'oferta_enviada' },
-          { label: 'Publicado', value: 'publicado' },
-          { label: 'Rechazado', value: 'rechazado' },
-        ]"
-      />
-    </div>
+    <!-- 🔘 Filtros principales en card -->
+    <q-card class="q-pa-lg bg-card-filtros q-mb-lg shadow-4">
+      <!-- Fila 1: buscador + vista Publicación / Edición -->
+      <div class="row q-col-gutter-md items-center">
+        <div class="col-12 col-md-6">
+          <q-input
+            v-model="busquedaCurso"
+            label="Buscar por curso"
+            dense
+            outlined
+            rounded
+            dark
+            color="white"
+            debounce="300"
+            clearable
+          >
+            <template #prepend>
+              <q-icon name="search" />
+            </template>
+          </q-input>
+        </div>
+
+        <div class="col-12 col-md-6">
+          <q-btn-toggle
+            v-model="tipoVista"
+            spread
+            rounded
+            unelevated
+            glossy
+            class="estado-toggle"
+            :options="[
+              { label: 'Publicación', value: 'publicacion' },
+              { label: 'Edición', value: 'edicion' },
+            ]"
+          />
+        </div>
+      </div>
+
+      <!-- Fila 2: subfiltros -->
+      <div class="row q-col-gutter-md q-mt-md">
+        <div class="col-12">
+          <!-- Filtros de publicación -->
+          <q-btn-toggle
+            v-if="tipoVista === 'publicacion'"
+            v-model="estadoFiltro"
+            spread
+            rounded
+            unelevated
+            glossy
+            class="estado-toggle"
+            :options="[
+              { label: 'Todos', value: 'todos' },
+              { label: 'Borrador', value: 'borrador' },
+              { label: 'En revisión', value: 'en_revision' },
+              { label: 'Oferta enviada', value: 'oferta_enviada' },
+              { label: 'Publicado', value: 'publicado' },
+              { label: 'Rechazado', value: 'rechazado' },
+            ]"
+          />
+
+          <!-- Filtros de edición -->
+          <q-btn-toggle
+            v-else
+            v-model="filtroEdicion"
+            spread
+            rounded
+            unelevated
+            glossy
+            class="estado-toggle"
+            :options="[
+              { label: 'Todas', value: 'todas' },
+              { label: 'Pendiente', value: 'pendiente' },
+              { label: 'En edición', value: 'en_edicion' },
+              { label: 'En revisión', value: 'en_revision' },
+            ]"
+          />
+        </div>
+      </div>
+    </q-card>
 
     <!-- Loader -->
     <q-inner-loading :showing="loading">
@@ -51,10 +110,10 @@
             <div class="curso-overlay">
               <transition name="fade">
                 <q-badge
-                  :color="getColorEstado(curso.estado)"
+                  :color="badgeColor(curso)"
                   class="estado-badge text-white text-bold"
                 >
-                  {{ getLabelEstado(curso.estado) }}
+                  {{ badgeLabel(curso) }}
                 </q-badge>
               </transition>
             </div>
@@ -97,13 +156,22 @@
                 }}
               </span>
             </div>
+
+            <!-- 📝 Info de edición activa -->
+            <div v-if="getEdicionActiva(curso)" class="detalle-linea q-mt-sm">
+              <q-badge color="secondary" class="text-white">
+                Edición:
+                {{ getLabelEstadoEdicion(getEdicionActiva(curso).estado) }}
+              </q-badge>
+            </div>
           </q-card-section>
 
           <!-- Acciones -->
           <q-separator dark />
           <q-card-actions align="right" class="q-gutter-sm acciones-card">
+            <!-- Ver curso -->
             <q-btn
-              color="teal-4"
+              color="orange-10"
               icon="visibility"
               label="Ver curso"
               dense
@@ -111,72 +179,124 @@
               @click="verCurso(curso)"
             />
 
-            <!-- 🟡 Borrador -->
-            <template v-if="curso.estado === 'borrador'">
-              <q-btn
-                color="amber-5"
-                icon="edit"
-                label="Editar"
-                dense
-                class="btn-accion"
-                @click="editarCurso(curso)"
-              />
-              <q-btn
-                color="orange-5"
-                icon="send"
-                label="Enviar a revisión"
-                dense
-                class="btn-accion"
-                @click="enviarRevision(curso)"
-              />
+            <!-- 🧩 Vista PUBLICACIÓN -->
+            <template v-if="tipoVista === 'publicacion'">
+              <!-- si está en flujo de edición, NO se muestra aquí (por el filtro) -->
+              <template v-if="!tieneEdicionEnCurso(curso)">
+                <!-- 🟡 Borrador -->
+                <template v-if="curso.estado === 'borrador'">
+                  <q-btn
+                    color="amber-5"
+                    icon="edit"
+                    label="Editar"
+                    dense
+                    class="btn-accion"
+                    @click="editarCurso(curso)"
+                  />
+                  <q-btn
+                    color="orange-5"
+                    icon="send"
+                    label="Enviar a revisión"
+                    dense
+                    class="btn-accion"
+                    @click="enviarRevision(curso)"
+                  />
+                </template>
+
+                <!-- 🔵 En revisión -->
+                <template v-else-if="curso.estado === 'en_revision'">
+                  <q-btn
+                    color="blue-5"
+                    icon="hourglass_top"
+                    label="En revisión"
+                    flat
+                    disable
+                    class="btn-accion"
+                  />
+                </template>
+
+                <!-- 🟠 Oferta Enviada -->
+                <template v-else-if="curso.estado === 'oferta_enviada'">
+                  <q-btn
+                    color="deep-orange-4"
+                    icon="visibility"
+                    label="Ver oferta"
+                    dense
+                    class="btn-accion"
+                    @click="verOferta(curso)"
+                  />
+                </template>
+
+                <!-- 🟢 Publicado + solicitar edición -->
+                <template v-else-if="curso.estado === 'publicado'">
+                  <q-btn
+                    color="blue-1"
+                    icon="school"
+                    label="Publicado"
+                    flat
+                    class="btn-accion"
+                  />
+                  <q-btn
+                    v-if="!tieneEdicionEnCurso(curso)"
+                    color="secondary"
+                    icon="edit"
+                    label="Solicitar edición"
+                    dense
+                    class="btn-accion"
+                    @click="abrirDialogoEdicion(curso)"
+                  />
+                </template>
+
+                <!-- 🔴 Rechazado -->
+                <template v-else-if="curso.estado === 'rechazado'">
+                  <q-btn
+                    color="red-5"
+                    icon="send"
+                    label="Volver a enviar"
+                    dense
+                    class="btn-accion"
+                    @click="volverAEnviar(curso)"
+                  />
+                </template>
+              </template>
             </template>
 
-            <!-- 🔵 En revisión -->
-            <template v-else-if="curso.estado === 'en_revision'">
-              <q-btn
-                color="blue-5"
-                icon="hourglass_top"
-                label="En revisión"
-                flat
-                disable
-                class="btn-accion"
-              />
-            </template>
+            <!-- 🧩 Vista EDICIÓN -->
+            <template v-else>
+              <template v-if="getEdicionActiva(curso)">
+                <!-- Pendiente -->
+                <q-btn
+                  v-if="getEdicionActiva(curso).estado === 'pendiente'"
+                  color="secondary"
+                  icon="hourglass_empty"
+                  label="Solicitud pendiente"
+                  flat
+                  disable
+                  class="btn-accion"
+                />
 
-            <!-- 🟠 Oferta Enviada -->
-            <template v-else-if="curso.estado === 'oferta_enviada'">
-              <q-btn
-                color="deep-orange-4"
-                icon="visibility"
-                label="Ver oferta"
-                dense
-                class="btn-accion"
-                @click="verOferta(curso)"
-              />
-            </template>
+                <!-- En revisión -->
+                <q-btn
+                  v-else-if="getEdicionActiva(curso).estado === 'en_revision'"
+                  color="blue-5"
+                  icon="hourglass_top"
+                  label="En revisión"
+                  flat
+                  disable
+                  class="btn-accion"
+                />
 
-            <!-- 🟢 Publicado -->
-            <template v-else-if="curso.estado === 'publicado'">
-              <q-btn
-                color="green-5"
-                icon="school"
-                label="Publicado"
-                flat
-                disable
-                class="btn-accion"
-              />
-            </template>
-
-            <!-- 🔴 Rechazado -->
-            <template v-else-if="curso.estado === 'rechazado'">
-              <q-btn
-                color="red-5"
-                icon="send"
-                label="Volver a enviar"
-                dense
-                class="btn-accion"
-                @click="volverAEnviar(curso)"
-              />
+                <!-- En edición → botón Finalizar edición -->
+                <q-btn
+                  v-else-if="getEdicionActiva(curso).estado === 'en_edicion'"
+                  color="positive"
+                  icon="done_all"
+                  label="Finalizar edición"
+                  dense
+                  class="btn-accion"
+                  @click="finalizarEdicion(curso)"
+                />
+              </template>
             </template>
 
             <!-- 💬 Mostrar botón de comentarios si existen observaciones -->
@@ -360,6 +480,40 @@
         </q-card-actions>
       </q-card>
     </q-dialog>
+
+    <!-- ✏️ Diálogo solicitar edición -->
+    <q-dialog v-model="dialogEdicion" persistent>
+      <q-card style="min-width: 450px; max-width: 600px">
+        <q-card-section class="bg-secondary text-white">
+          <div class="text-h6">Solicitar edición del curso</div>
+        </q-card-section>
+
+        <q-card-section>
+          <div class="text-subtitle2 q-mb-sm">
+            Curso: {{ cursoSeleccionado?.nombre }}
+          </div>
+          <q-input
+            v-model="motivoEdicion"
+            type="textarea"
+            outlined
+            autogrow
+            label="Explica brevemente qué deseas actualizar (opcional)"
+            counter
+            maxlength="500"
+          />
+        </q-card-section>
+
+        <q-card-actions align="right">
+          <q-btn flat label="Cancelar" v-close-popup />
+          <q-btn
+            color="secondary"
+            label="Enviar solicitud"
+            :loading="loading"
+            @click="enviarSolicitudEdicion"
+          />
+        </q-card-actions>
+      </q-card>
+    </q-dialog>
   </q-page>
 </template>
 
@@ -374,7 +528,16 @@ const router = useRouter();
 
 const cursos = ref([]);
 const loading = ref(false);
-const estadoFiltro = ref("todos");
+
+// vista principal
+const tipoVista = ref("publicacion"); // 'publicacion' | 'edicion'
+
+// subfiltros
+const estadoFiltro = ref("todos"); // publicación
+const filtroEdicion = ref("todas"); // edición
+
+// buscador por curso
+const busquedaCurso = ref("");
 
 // 💼 Oferta y observaciones
 const dialogOferta = ref(false);
@@ -387,12 +550,17 @@ const observaciones = ref([]);
 const dialogContraoferta = ref(false);
 const comentarioContraoferta = ref("");
 
+// ✏️ Solicitud de edición
+const dialogEdicion = ref(false);
+const motivoEdicion = ref("");
+
 // 📂 Cargar cursos
 async function loadCursos() {
   loading.value = true;
   try {
     const { data } = await api.get("/profesor/cursos");
-    cursos.value = (data.cursos || data.data || []).map((c) => ({
+    const lista = data.data || data.cursos || [];
+    cursos.value = lista.map((c) => ({
       ...c,
       tieneObservaciones: c.num_observaciones > 0 || false,
     }));
@@ -403,14 +571,20 @@ async function loadCursos() {
   }
 }
 
-// 🔍 Filtrado reactivo
-const cursosFiltrados = computed(() =>
-  estadoFiltro.value === "todos"
-    ? cursos.value
-    : cursos.value.filter((c) => c.estado === estadoFiltro.value)
-);
+// helper para tomar la edición activa (snake o camel)
+function getEdicionActiva(curso) {
+  return curso.edicion_activa || curso.edicionActiva || null;
+}
 
-// 🎨 Helpers
+// 👉 helper: ¿tiene una edición en curso?
+function tieneEdicionEnCurso(curso) {
+  const edicion = getEdicionActiva(curso);
+  if (!edicion) return false;
+  const e = (edicion.estado || "").toLowerCase();
+  return ["pendiente", "en_edicion", "en_revision"].includes(e);
+}
+
+// 🎨 Helpers estados publicación
 function getColorEstado(estado) {
   return (
     {
@@ -433,6 +607,78 @@ function getLabelEstado(estado) {
     }[estado] || estado
   );
 }
+
+// 🎨 Helpers estados edición
+function getColorEstadoEdicion(estado) {
+  const e = (estado || "").toLowerCase();
+  return (
+    {
+      pendiente: "deep-purple-4",
+      en_edicion: "deep-purple-7",
+      en_revision: "indigo-5",
+    }[e] || "grey"
+  );
+}
+function getLabelEstadoEdicion(estado) {
+  const e = (estado || "").toLowerCase();
+  return (
+    {
+      pendiente: "Edición pendiente",
+      en_edicion: "En edición",
+      en_revision: "Edición en revisión",
+    }[e] || estado
+  );
+}
+
+// badge dinámico según vista
+function badgeColor(curso) {
+  const edicion = getEdicionActiva(curso);
+  if (tipoVista.value === "edicion" && edicion) {
+    return getColorEstadoEdicion(edicion.estado);
+  }
+  return getColorEstado(curso.estado);
+}
+function badgeLabel(curso) {
+  const edicion = getEdicionActiva(curso);
+  if (tipoVista.value === "edicion" && edicion) {
+    return getLabelEstadoEdicion(edicion.estado);
+  }
+  return getLabelEstado(curso.estado);
+}
+
+// 🔍 Filtrado reactivo
+const cursosFiltrados = computed(() =>
+  cursos.value.filter((c) => {
+    const edicion = getEdicionActiva(c);
+    let matchEstado = true;
+
+    if (tipoVista.value === "publicacion") {
+      // si está en flujo de edición, no se muestra en esta vista
+      if (tieneEdicionEnCurso(c)) return false;
+
+      if (estadoFiltro.value !== "todos") {
+        matchEstado = c.estado === estadoFiltro.value;
+      }
+    } else {
+      // vista edición
+      if (!edicion) return false;
+
+      if (filtroEdicion.value !== "todas") {
+        matchEstado = edicion.estado === filtroEdicion.value;
+      }
+    }
+
+    // filtro por nombre de curso
+    const nombre = (c.nombre || "").toLowerCase();
+    const texto = busquedaCurso.value.toLowerCase();
+
+    const matchBusqueda = !texto || nombre.includes(texto);
+
+    return matchEstado && matchBusqueda;
+  })
+);
+
+// 🎨 Helpers varios
 function fixUrlCurso(curso) {
   if (curso.imagen_url) return curso.imagen_url;
   if (curso.imagen) return `http://127.0.0.1:8000/storage/${curso.imagen}`;
@@ -466,7 +712,7 @@ function formatearDuracion(segundos) {
   return `${s}s`;
 }
 
-// 🧭 Acciones
+// 🧭 Acciones generales
 function verCurso(curso) {
   router.push({
     name: "profesor-curso-detalle",
@@ -581,19 +827,86 @@ async function aceptarOferta() {
   });
 }
 
+// ✏️ Solicitud de edición
+function abrirDialogoEdicion(curso) {
+  cursoSeleccionado.value = curso;
+  motivoEdicion.value = "";
+  dialogEdicion.value = true;
+}
+
+async function enviarSolicitudEdicion() {
+  if (!cursoSeleccionado.value) return;
+
+  try {
+    loading.value = true;
+    const id = cursoSeleccionado.value.idcurso;
+
+    await api.post(`/profesor/cursos/${id}/solicitar-edicion`, {
+      motivo: motivoEdicion.value || null,
+    });
+
+    dialogEdicion.value = false;
+    $q.notify({
+      type: "positive",
+      message: "Solicitud de edición enviada al administrador.",
+    });
+    loadCursos();
+  } catch (error) {
+    const msg =
+      error?.response?.data?.message ||
+      "Error al enviar la solicitud de edición";
+    $q.notify({ type: "negative", message: msg });
+  } finally {
+    loading.value = false;
+  }
+}
+
+// ✅ Finalizar edición (profesor termina de editar)
+async function finalizarEdicion(curso) {
+  const edicion = getEdicionActiva(curso);
+  if (!edicion) return;
+
+  $q.dialog({
+    title: "Finalizar edición",
+    message:
+      "¿Confirmas que has terminado de editar este curso? Se enviará para revisión/publicación.",
+    cancel: true,
+    persistent: true,
+  }).onOk(async () => {
+    try {
+      loading.value = true;
+      await api.patch(`/profesor/curso-ediciones/${edicion.id}/finalizar`);
+
+      $q.notify({
+        type: "positive",
+        message: "Edición finalizada. Los cambios serán procesados.",
+      });
+
+      await loadCursos();
+    } catch (error) {
+      $q.notify({
+        type: "negative",
+        message: "Error al finalizar la edición del curso.",
+      });
+    } finally {
+      loading.value = false;
+    }
+  });
+}
+
 onMounted(loadCursos);
 </script>
 
 <style scoped>
-/* 🌌 Fondo general igual al dashboard */
 .licencia-page {
   min-height: 100vh;
-  background: radial-gradient(circle at 20% 20%, #19193b, #111836 80%);
+  background-color: #111836;
+  background-image: radial-gradient(circle at 20% 20%, #19193b, #111836 80%);
+  background-repeat: no-repeat;
+  background-attachment: fixed;
   position: relative;
   overflow: hidden;
 }
-
-/* blobs / triángulos de luz */
 .licencia-page::before,
 .licencia-page::after {
   content: "";
@@ -634,13 +947,11 @@ onMounted(loadCursos);
     transform: translate3d(-30px, 30px, 0) scale(1.02);
   }
 }
-
-/* Título con degradado como el dashboard */
 .titulo-licencia {
   font-size: 2rem;
   font-weight: 800;
   text-align: center;
-  background: linear-gradient(90deg, #ecf0f1, #ffb347, #ff6b6b, #b83a2d);
+  background: linear-gradient(90deg, #f1604d, #ff5347, #ff6b6b, #b83a2d);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -649,37 +960,42 @@ onMounted(loadCursos);
   z-index: 2;
 }
 
-/* Toggle de estados tipo píldora */
-.toggle-licencia {
-  position: relative;
-  z-index: 2;
-  background: rgba(25, 25, 59, 0.95);
-  border-radius: 999px;
-  padding: 4px;
-  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.7);
+/* Card y toggles como en el admin */
+.bg-card-filtros {
+  background: rgba(16, 20, 48, 0.96);
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(10px);
+  color: #fff;
 }
-.toggle-licencia :deep(.q-btn-toggle__content) {
+.estado-toggle {
+  background: rgba(5, 7, 25, 0.95);
   border-radius: 999px;
+  padding: 2px;
 }
-.toggle-licencia :deep(.q-btn) {
-  border-radius: 999px !important;
-  text-transform: none;
+.estado-toggle :deep(.q-btn) {
   font-weight: 600;
-  font-size: 0.82rem;
+  text-transform: uppercase;
+  font-size: 0.78rem;
+  border-radius: 999px !important;
+  background: transparent;
+  color: #d0d3ff;
+}
+.estado-toggle :deep(.q-btn--active) {
+  background: #2196f3;
+  color: #ffffff;
+  box-shadow: 0 0 12px rgba(33, 150, 243, 0.6);
 }
 
-/* Card de cursos estilo glass */
+/* Cards de cursos */
 .licencia-card {
   background: rgba(25, 25, 59, 0.96);
   border-radius: 18px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
   color: #ecf0f1;
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
   position: relative;
   z-index: 2;
 }
-
-/* Card hover */
 .hover-card {
   transition: transform 0.2s, box-shadow 0.2s;
 }
@@ -687,8 +1003,6 @@ onMounted(loadCursos);
   transform: translateY(-6px);
   box-shadow: 0 20px 45px rgba(0, 0, 0, 0.85);
 }
-
-/* Imagen de curso */
 .curso-img-container {
   position: relative;
   width: 100%;
@@ -711,8 +1025,6 @@ onMounted(loadCursos);
   padding: 4px 10px;
   border-radius: 999px;
 }
-
-/* Info del curso */
 .curso-titulo-card {
   font-size: 1.1rem;
   font-weight: 700;
@@ -723,8 +1035,6 @@ onMounted(loadCursos);
 .curso-titulo-card span {
   line-height: 1.2;
 }
-
-/* Detalles */
 .detalle-linea {
   display: flex;
   align-items: center;
@@ -740,8 +1050,6 @@ onMounted(loadCursos);
   font-size: 0.95rem;
   color: #d0d7ff;
 }
-
-/* acciones */
 .acciones-card {
   background: rgba(0, 0, 0, 0.2);
 }
@@ -749,13 +1057,9 @@ onMounted(loadCursos);
   border-radius: 999px;
   font-weight: 600;
 }
-
-/* Observaciones */
 .rounded-borders {
   border-radius: 12px;
 }
-
-/* Fade badge */
 .fade-enter-active,
 .fade-leave-active {
   transition: opacity 0.3s;
@@ -763,5 +1067,8 @@ onMounted(loadCursos);
 .fade-enter-from,
 .fade-leave-to {
   opacity: 0;
+}
+:deep(.q-inner-loading) {
+  background-color: rgba(5, 10, 30, 0.9) !important;
 }
 </style>

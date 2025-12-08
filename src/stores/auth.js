@@ -2,6 +2,7 @@
 import { defineStore } from "pinia";
 import { api, setAuthToken, clearAuthToken } from "boot/axios";
 import { useRouter } from "vue-router";
+import { useNotificationStore } from "src/stores/notification-store"; // 👈 NUEVO
 
 export const useAuthStore = defineStore("auth", {
   state: () => ({
@@ -44,6 +45,8 @@ export const useAuthStore = defineStore("auth", {
      * 🧹 Limpiar sesión
      */
     clear() {
+      const notiStore = useNotificationStore(); // 👈 limpiar notificaciones también
+
       this.token = null;
       this.user = null;
       this.needsRole = false;
@@ -53,6 +56,9 @@ export const useAuthStore = defineStore("auth", {
       localStorage.removeItem("token");
       localStorage.removeItem("auth"); // 👈 Borra el persistente del plugin
       clearAuthToken();
+
+      // 🧹 Reset notificaciones (numerito + lista)
+      notiStore.resetStore();
     },
 
     /**
@@ -83,8 +89,15 @@ export const useAuthStore = defineStore("auth", {
 
       setAuthToken(this.token);
 
+      const notiStore = useNotificationStore();
+
       try {
         await this.fetchMe();
+
+        // Si hay sesión válida, cargar notificaciones al arrancar la app
+        if (this.user) {
+          await Promise.all([notiStore.fetchResumen(), notiStore.fetchLista()]);
+        }
       } catch {
         this.clear();
       } finally {
@@ -106,6 +119,7 @@ export const useAuthStore = defineStore("auth", {
      */
     async login(credentials) {
       const router = useRouter();
+      const notiStore = useNotificationStore(); // 👈
 
       const { data } = await api.post("/login", credentials);
       this.setSession({
@@ -114,7 +128,9 @@ export const useAuthStore = defineStore("auth", {
         needs_role: data.needs_role,
       });
 
-      // 🔹 Redirección inteligente según rol
+      // 📬 Nada más logear, cargar notificaciones para la campanita + menú
+      await Promise.all([notiStore.fetchResumen(), notiStore.fetchLista()]);
+
       // 🔹 Redirección inteligente según rol
       switch (data.user?.idrol) {
         case 1: // 🎓 Estudiante

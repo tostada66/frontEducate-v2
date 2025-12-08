@@ -35,24 +35,44 @@
         </div>
       </q-card-section>
 
-      <!-- 🧭 Botones -->
-      <q-card-actions align="between" class="q-mt-lg">
+      <!-- 🧭 Botones: Omitir a la izquierda / Atrás + Cancelar + Continuar a la derecha -->
+      <q-card-actions class="q-mt-lg botones-actions">
+        <!-- Omitir solito -->
         <q-btn
           flat
+          no-caps
           label="Omitir por ahora"
-          color="negative"
-          class="text-bold boton-omitir"
-          @click="irAlProfile"
+          class="boton-omitir"
+          @click="omitirIntereses"
         />
-        <q-btn
-          unelevated
-          glossy
-          label="Continuar"
-          class="boton-continuar"
-          :disable="selected.length === 0 || loading"
-          :loading="loading"
-          @click="guardarIntereses"
-        />
+
+        <!-- Grupo derecha: Atrás / Cancelar / Continuar -->
+        <div class="right-buttons">
+          <q-btn
+            flat
+            no-caps
+            label="Atrás"
+            class="boton-atras"
+            @click="volverNivel"
+          />
+          <q-btn
+            flat
+            no-caps
+            label="Cancelar"
+            class="boton-cancelar"
+            @click="cancelarOnboarding"
+          />
+          <q-btn
+            unelevated
+            glossy
+            no-caps
+            label="Continuar"
+            class="boton-continuar"
+            :disable="selected.length === 0 || loading"
+            :loading="loading"
+            @click="guardarIntereses"
+          />
+        </div>
       </q-card-actions>
     </q-card>
   </q-page>
@@ -60,19 +80,21 @@
 
 <script setup>
 import { ref, onMounted } from "vue";
-import { useRouter, useRoute } from "vue-router";
+import { useRouter } from "vue-router";
 import { api } from "boot/axios";
+import { useRegistroEstudianteStore } from "src/stores/RegistroEstudianteStore";
 
 const router = useRouter();
-const route = useRoute();
+const registroStore = useRegistroEstudianteStore();
 
 const categorias = ref([]);
-const selected = ref([]);
+const selected = ref([]); // estado local de selección
 const loading = ref(false);
 
-const idusuario = route.query.idusuario;
-
 onMounted(async () => {
+  // ⏪ Al entrar a la página, recuperamos lo que haya guardado en el store/localStorage
+  selected.value = registroStore.intereses ? [...registroStore.intereses] : [];
+
   try {
     const { data } = await api.get("/categorias");
     categorias.value = data;
@@ -81,31 +103,55 @@ onMounted(async () => {
   }
 });
 
+/**
+ * Alternar la selección de una categoría.
+ * ⚠️ Aquí AHORA también guardamos inmediatamente en el store,
+ * para que no se pierda al recargar o ir y volver.
+ */
 function toggleCategoria(id) {
-  selected.value = selected.value.includes(id)
-    ? selected.value.filter((x) => x !== id)
-    : [...selected.value, id];
+  if (selected.value.includes(id)) {
+    selected.value = selected.value.filter((x) => x !== id);
+  } else {
+    selected.value = [...selected.value, id];
+  }
+
+  // Guardar siempre en Pinia + localStorage
+  const categoriasUnicas = [...new Set(selected.value)];
+  registroStore.setIntereses(categoriasUnicas);
 }
 
 async function guardarIntereses() {
-  if (!idusuario || selected.value.length === 0) return;
+  if (selected.value.length === 0) return;
   loading.value = true;
+
   try {
     const categoriasUnicas = [...new Set(selected.value)];
-    await api.post("/register/estudiante/intereses", {
-      idusuario,
-      categorias: categoriasUnicas,
-    });
-    router.replace({ name: "profile", query: { idusuario } });
+    // Guardamos SOLO en Pinia, nada en BD todavía
+    registroStore.setIntereses(categoriasUnicas);
+    // Siguiente paso del flujo estudiante (push para conservar historial)
+    router.push({ name: "profile" });
   } catch (e) {
-    console.error("❌ Error guardando intereses:", e.response?.data || e);
+    console.error("❌ Error guardando intereses (Pinia):", e);
   } finally {
     loading.value = false;
   }
 }
 
-function irAlProfile() {
-  router.replace({ name: "profile", query: { idusuario } });
+// 👉 Omitir: no guarda intereses, simplemente sigue al profile
+function omitirIntereses() {
+  router.push({ name: "profile" });
+}
+
+// Volver al paso de nivel manteniendo lo ya elegido
+function volverNivel() {
+  registroStore.setIntereses([...selected.value]);
+  router.push({ name: "onb-nivel" });
+}
+
+// Cancelar todo el onboarding y volver al login (replace para salir del flujo)
+function cancelarOnboarding() {
+  registroStore.reset();
+  router.replace({ name: "login" });
 }
 </script>
 
@@ -210,18 +256,67 @@ function irAlProfile() {
 }
 
 /* 🧭 Botones */
+.botones-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+
+/* Omitir solito a la izquierda */
 .boton-omitir {
-  font-size: 15px;
+  font-size: 0.9rem;
   text-transform: uppercase;
+  font-weight: 600;
+  color: #ff6b6b;
+}
+.boton-omitir:hover {
+  background: rgba(255, 107, 107, 0.1);
+  border-radius: 10px;
+}
+
+/* Grupo derecha */
+.right-buttons {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* Botón Atrás */
+.boton-atras {
+  border-radius: 10px;
+  padding: 8px 16px;
+  border: 1px solid rgba(120, 170, 255, 0.6);
+  color: #ecf0f1;
+  font-weight: 600;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+}
+.boton-atras:hover {
+  background: rgba(120, 170, 255, 0.15);
+}
+
+/* Botón Cancelar */
+.boton-cancelar {
+  border-radius: 10px;
+  padding: 8px 16px;
+  border: 1px solid rgba(255, 99, 132, 0.7);
+  color: #ff6b6b;
+  font-weight: 600;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+}
+.boton-cancelar:hover {
+  background: rgba(255, 107, 107, 0.15);
 }
 
 /* 🔶 Botón Continuar naranja como los otros */
 .boton-continuar {
-  font-size: 15px;
+  font-size: 0.9rem;
   text-transform: uppercase;
   font-weight: 700;
   border-radius: 12px;
-  padding: 10px 26px;
+  padding: 10px 24px;
   background: linear-gradient(135deg, #ffb347, #ff8c1a);
   box-shadow: 0 4px 18px rgba(255, 140, 26, 0.6);
   color: white;
@@ -239,6 +334,20 @@ function irAlProfile() {
 @media (max-width: 768px) {
   .intereses-card {
     padding: 1.5rem !important;
+  }
+
+  .botones-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .right-buttons {
+    justify-content: space-between;
+  }
+
+  .boton-continuar {
+    flex: 1;
+    justify-content: center;
   }
 }
 </style>

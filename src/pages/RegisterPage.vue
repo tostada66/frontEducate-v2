@@ -240,7 +240,13 @@
 
         <!-- Botones -->
         <div class="button-group">
-          <q-btn flat label="VOLVER" :to="{ name: 'login' }" no-caps />
+          <q-btn
+            flat
+            label="Cancelar"
+            class="back-button"
+            no-caps
+            @click="cancelarRegistro"
+          />
           <q-btn
             unelevated
             label="CREAR CUENTA"
@@ -284,11 +290,46 @@
 </template>
 
 <script setup>
-import axios from "axios";
 import { ref, reactive, computed } from "vue";
 import { useRouter } from "vue-router";
+import { useRegistroEstudianteStore } from "src/stores/RegistroEstudianteStore";
+import { useRegistroProfesorStore } from "src/stores/RegistroProfesorStore";
 
 const router = useRouter();
+const registroEstudianteStore = useRegistroEstudianteStore();
+const registroProfesorStore = useRegistroProfesorStore();
+
+/**
+ * 1) Obtenemos lo que haya en los stores (estudiante / profesor)
+ *    para precargar el formulario cuando volvemos.
+ */
+const defaultCuenta = {
+  idrol: null,
+  nombres: "",
+  apellidos: "",
+  correo: "",
+  nombreusuario: "",
+  telefono: "",
+  password: "",
+  password_confirmation: "",
+};
+
+const cuentaInicial = (() => {
+  // 👉 Si hay borrador de profesor, lo usamos primero
+  const cProf = registroProfesorStore.cuenta;
+  if (cProf && (cProf.idrol === 2 || cProf.idrol === "2")) {
+    return { ...defaultCuenta, ...cProf };
+  }
+
+  // 👉 Si no, usamos borrador de estudiante
+  const cEst = registroEstudianteStore.cuenta;
+  if (cEst && (cEst.idrol === 1 || cEst.idrol === "1")) {
+    return { ...defaultCuenta, ...cEst };
+  }
+
+  // 👉 Si no hay nada, valores por defecto
+  return { ...defaultCuenta };
+})();
 
 /* ---------------------- STATE ---------------------- */
 const loading = ref(false);
@@ -296,7 +337,17 @@ const showPass = ref(false);
 const showConfirm = ref(false);
 const successMsg = ref("");
 const showRoleDialog = ref(false);
-const roleLabel = ref("");
+
+/**
+ * Label del rol ya calculado a partir de lo que había en los stores
+ */
+const roleLabel = ref(
+  cuentaInicial.idrol === 1
+    ? "Estudiante"
+    : cuentaInicial.idrol === 2
+    ? "Profesor"
+    : ""
+);
 
 /* Floating labels */
 const nombresFocused = ref(false);
@@ -309,14 +360,14 @@ const passwordConfirmFocused = ref(false);
 
 /* ---------------------- FORM ---------------------- */
 const form = reactive({
-  idrol: null,
-  nombres: "",
-  apellidos: "",
-  correo: "",
-  nombreusuario: "",
-  telefono: "",
-  password: "",
-  password_confirmation: "",
+  idrol: cuentaInicial.idrol ?? null,
+  nombres: cuentaInicial.nombres || "",
+  apellidos: cuentaInicial.apellidos || "",
+  correo: cuentaInicial.correo || "",
+  nombreusuario: cuentaInicial.nombreusuario || "",
+  telefono: cuentaInicial.telefono || "",
+  password: cuentaInicial.password || "",
+  password_confirmation: cuentaInicial.password_confirmation || "",
 });
 
 /* ---------------------- ERRORES ---------------------- */
@@ -446,11 +497,17 @@ const canSubmit = computed(() => {
   );
 });
 
-/* ---------------------- SUBMIT ---------------------- */
-async function onSubmit() {
-  // VALIDAR SOLO AL PRESIONAR EL BOTÓN
-  Object.keys(fe).forEach((k) => validateField(k));
+/* ---------------------- CANCELAR ---------------------- */
+function cancelarRegistro() {
+  // limpiamos ambos flujos
+  registroEstudianteStore.reset();
+  registroProfesorStore.reset();
+  router.replace({ name: "login" });
+}
 
+/* ---------------------- SUBMIT (guarda SOLO en Pinia) ---------------------- */
+async function onSubmit() {
+  Object.keys(fe).forEach((k) => validateField(k));
   const hasErrors = Object.values(fe).some(Boolean);
 
   if (hasErrors) {
@@ -458,31 +515,29 @@ async function onSubmit() {
     return;
   }
 
-  loading.value = true;
   errors.general = "";
+  loading.value = true;
 
-  try {
-    const { data } = await axios.post("http://127.0.0.1:8000/api/register", {
-      ...form,
-    });
-
-    if (form.idrol === 1) {
-      router.replace({
-        name: "onb-nivel",
-        query: { idusuario: data.user.idusuario },
-      });
-    } else {
-      router.replace({
-        name: "register-profesor-profile",
-        query: { idusuario: data.user.idusuario },
-      });
-    }
-
-    successMsg.value = "Usuario registrado correctamente.";
-  } catch (e) {
-    errors.general = "No se pudo registrar.";
-  } finally {
+  // 👉 Guardamos SOLO en el store correspondiente (aún nada en BD)
+  if (form.idrol === 1) {
+    // Estudiante
+    registroEstudianteStore.setCuenta({ ...form });
+    // limpiamos borrador de profesor por si acaso
+    registroProfesorStore.reset();
     loading.value = false;
+    successMsg.value = "Datos guardados, continúa con el siguiente paso.";
+    router.replace({ name: "onb-nivel" });
+  } else if (form.idrol === 2) {
+    // Profesor
+    registroProfesorStore.setCuenta({ ...form });
+    // limpiamos borrador de estudiante por si acaso
+    registroEstudianteStore.reset();
+    loading.value = false;
+    successMsg.value = "Datos guardados, continúa con el siguiente paso.";
+    router.replace({ name: "register-profesor-profile" });
+  } else {
+    loading.value = false;
+    errors.general = "Selecciona un rol válido.";
   }
 }
 </script>

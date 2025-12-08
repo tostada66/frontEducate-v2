@@ -1,5 +1,16 @@
 <template>
   <q-page class="resultado-juego-page q-pa-none">
+    <!-- 🌌 Fondo animado -->
+    <div class="bubble-bg">
+      <div class="bubble bubble-1" />
+      <div class="bubble bubble-2" />
+      <div class="bubble bubble-3" />
+      <div class="bubble bubble-4" />
+    </div>
+    <div class="wave-bg">
+      <div class="wave" />
+    </div>
+
     <!-- 🧭 ENCABEZADO DE LA UNIDAD -->
     <div class="hero-encabezado">
       <img :src="unidadImagenSrc" alt="Imagen de la unidad" class="hero-img" />
@@ -53,10 +64,7 @@
     <div class="resultados-container">
       <q-card class="resultado-card shadow-6 q-pa-xl">
         <div class="text-h5 text-morado text-bold q-mb-md">
-          🏁 Resultado del juego —
-          {{
-            esReciclaje ? "Reciclaje" : esMemoria ? "Memoria" : "Mecanografía"
-          }}
+          🏁 Resultado del juego — {{ tituloJuegoHeader }}
         </div>
 
         <q-separator color="grey-4" spaced />
@@ -279,6 +287,22 @@ const esMemoria = computed(
 const esReciclaje = computed(
   () => !esMemoria.value && typeof detalles.value.total_items !== "undefined"
 );
+
+/* 🔤 Título dinámico del juego */
+const tituloJuegoHeader = computed(() => {
+  const cj = intento.value?.curso_juego;
+  return (
+    cj?.nombre_tema ||
+    cj?.juego?.nombre ||
+    cj?.juego?.slug ||
+    (esReciclaje.value
+      ? "Reciclaje"
+      : esMemoria.value
+      ? "Memoria"
+      : "Mecanografía")
+  );
+});
+
 const totalItems = computed(() => {
   if (esMemoria.value) return Number(detalles.value.pares_totales || 0);
   if (esReciclaje.value) return Number(detalles.value.total_items || 0);
@@ -286,12 +310,16 @@ const totalItems = computed(() => {
     Number(intento.value?.aciertos || 0) + Number(intento.value?.errores || 0)
   );
 });
+
 const etiquetaItems = computed(() =>
   esMemoria.value ? "pares" : esReciclaje.value ? "objetos" : "palabras"
 );
+
+// 👈 aquí ya dejaste “Aciertos” para reciclaje también
 const etiquetaAciertos = computed(() =>
-  esMemoria.value ? "Pares" : esReciclaje.value ? "Reciclados" : "Aciertos"
+  esMemoria.value ? "Pares" : "Aciertos"
 );
+
 const tiempoTotal = computed(() => Number(intento.value?.tiempo || 0));
 const tiempoFormateado = computed(() => {
   const min = Math.floor(tiempoTotal.value / 60);
@@ -309,7 +337,10 @@ const progresoPct = computed(() => {
   return Math.round((aciertosN.value / tot) * 100);
 });
 const colorPorcentaje = computed(() =>
-  progresoPct.value >= UMBRAL_APROBACION ? "positive" : "negative"
+  progresoPct.value >=
+  (esReciclaje.value ? UMBRAL_RECICLAJE : UMBRAL_APROBACION)
+    ? "positive"
+    : "negative"
 );
 const movimientosTxt = computed(() => detalles.value?.movimientos ?? "-");
 const rachaMax = computed(() => detalles.value?.racha_max ?? null);
@@ -327,7 +358,11 @@ const tiempoRestanteTxt = computed(() => {
   const s = t % 60;
   return `${m}m ${s}s`;
 });
-const ganado = computed(() => progresoPct.value >= UMBRAL_APROBACION);
+const ganado = computed(
+  () =>
+    progresoPct.value >=
+    (esReciclaje.value ? UMBRAL_RECICLAJE : UMBRAL_APROBACION)
+);
 const mensajeOk = computed(() => "¡Excelente desempeño! 🎉");
 const mensajeNo = computed(() => "Sigue practicando 💪");
 
@@ -368,48 +403,184 @@ async function volverUnidad() {
 onMounted(loadResultado);
 </script>
 
-<style scoped>
+<style lang="scss" scoped>
+/* estilos igual que ya tenías */
+$primary: #b83a2d;
+$accent: #ff6b6b;
+$secondary: #ecf0f1;
+$bg-dark: #111836;
+$bg-card: #19193b;
+
+/* 🌌 Fondo general con burbujas */
 .resultado-juego-page {
-  background: radial-gradient(circle at 25% 25%, #3b0a73, #1a0033 85%);
+  background: radial-gradient(circle at 15% 0%, #222b55, $bg-dark 70%);
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  position: relative;
+  overflow: hidden;
+  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
 }
+
+/* 🔮 Burbujas */
+.bubble-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.bubble {
+  position: absolute;
+  border-radius: 50%;
+  opacity: 0.22;
+  animation: bubbleFloat 20s infinite ease-in-out;
+
+  &.bubble-1 {
+    width: 140px;
+    height: 140px;
+    background: radial-gradient(circle, $accent, $primary);
+    left: 8%;
+    top: 10%;
+  }
+
+  &.bubble-2 {
+    width: 110px;
+    height: 110px;
+    background: radial-gradient(circle, #f39c12, $accent);
+    right: 8%;
+    top: 20%;
+    animation-delay: 4s;
+  }
+
+  &.bubble-3 {
+    width: 260px;
+    height: 260px;
+    background: radial-gradient(circle, $primary, $bg-card);
+    right: 14%;
+    bottom: -10%;
+    animation-delay: 8s;
+  }
+
+  &.bubble-4 {
+    width: 90px;
+    height: 90px;
+    background: radial-gradient(circle, $accent, transparent);
+    left: 25%;
+    bottom: 12%;
+    animation-delay: 12s;
+  }
+}
+
+@keyframes bubbleFloat {
+  0%,
+  100% {
+    transform: translateY(100vh) scale(0.8) rotate(0deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.38;
+  }
+  50% {
+    transform: translateY(0) scale(1);
+    opacity: 0.48;
+  }
+  80% {
+    opacity: 0.28;
+  }
+  100% {
+    transform: translateY(-25vh) scale(1.08) rotate(360deg);
+    opacity: 0;
+  }
+}
+
+/* 🌊 Ondas inferiores */
+.wave-bg {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 200px;
+  background: linear-gradient(180deg, transparent, rgba(255, 107, 107, 0.08));
+  z-index: 1;
+  pointer-events: none;
+}
+
+.wave {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 200%;
+  height: 100px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(184, 58, 45, 0.2),
+    transparent,
+    rgba(255, 107, 107, 0.24),
+    transparent
+  );
+  animation: wave 16s ease-in-out infinite;
+}
+
+@keyframes wave {
+  0%,
+  100% {
+    transform: translateX(-50%) rotate(0deg);
+  }
+  50% {
+    transform: translateX(-50%) rotate(180deg);
+  }
+}
+
+/* 🧭 Hero superior */
 .hero-encabezado {
   position: relative;
   width: 100%;
   height: 260px;
   overflow: hidden;
-  border-bottom: 3px solid rgba(162, 0, 220, 0.4);
+  border-bottom: 3px solid rgba(184, 58, 45, 0.6);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.8);
+  z-index: 2;
 }
+
 .hero-img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  filter: brightness(0.75);
+  filter: brightness(0.78);
 }
+
 .hero-overlay {
   position: absolute;
   inset: 0;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.75), transparent 80%);
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.8), rgba(0, 0, 0, 0.22));
 }
+
+.unidad-info {
+  color: $secondary;
+}
+
 .unidad-titulo {
-  font-size: 2rem;
-  font-weight: 800;
-  color: #fff;
-  text-shadow: 0 0 14px #a200dc, 0 0 25px #d86cff;
+  font-size: 2.1rem;
+  font-weight: 900;
+  color: #ffffff;
+  text-shadow: 0 0 10px #a200dc, 0 0 22px #d86cff, 0 0 35px #c47bff;
 }
+
 .unidad-curso,
 .unidad-descripcion {
-  font-size: 1.1rem;
-  color: #e2e2e2;
+  font-size: 1.05rem;
+  color: #f0f0f0;
 }
+
+/* 🔙 Botón volver */
 .boton-volver {
   font-weight: 600;
-  border-radius: 10px;
+  border-radius: 999px;
   box-shadow: 0 0 12px rgba(0, 140, 255, 0.7);
 }
 
@@ -420,36 +591,44 @@ onMounted(loadResultado);
   align-items: center;
   justify-content: center;
   padding: 60px 20px;
+  position: relative;
+  z-index: 2;
 }
+
 .resultado-card {
   max-width: 920px;
   border-radius: 26px;
   padding: 36px 32px;
-  background: linear-gradient(180deg, #4b0082, #2a005a);
-  color: white;
-  box-shadow: 0 0 25px rgba(162, 0, 220, 0.6), 0 0 55px rgba(120, 0, 255, 0.3);
-  backdrop-filter: blur(6px) brightness(1.1);
+  background: radial-gradient(circle at 10% 0%, #26284e, $bg-card 60%);
+  color: $secondary;
+  box-shadow: 0 25px 55px rgba(0, 0, 0, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(12px);
 }
+
 .text-morado {
-  color: #d2a8ff;
-  text-shadow: 0 0 8px #b86cff, 0 0 16px #a200dc;
+  color: lighten($accent, 18%);
+  text-shadow: 0 0 8px rgba(255, 255, 255, 0.25);
 }
+
 .text-positive {
   color: #00ff88 !important;
   text-shadow: 0 0 10px #39ff14;
 }
+
 .text-negative {
-  color: #ff4d4d !important;
+  color: #ff6b6b !important;
   text-shadow: 0 0 10px #ff1a1a;
 }
 
-/* ✅ Pirámide */
+/* ✅ Pirámide / stats */
 .stats-wrap {
   width: 100%;
 }
+
 .stat-box {
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 20px;
   padding: 14px 18px;
   min-height: 96px;
@@ -458,23 +637,26 @@ onMounted(loadResultado);
   align-items: center;
   justify-content: center;
   gap: 4px;
-  box-shadow: 0 10px 24px rgba(162, 0, 220, 0.16);
-  backdrop-filter: blur(3px);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(6px);
   transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
+
 .stat-box:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 12px 30px rgba(162, 0, 220, 0.24);
+  transform: translateY(-2px);
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.7);
 }
+
 .stat-label {
-  color: #d2a8ff;
+  color: lighten($accent, 18%);
   font-weight: 700;
   display: flex;
   align-items: center;
   gap: 8px;
 }
+
 .stat-value {
-  color: #fff;
+  color: #ffffff;
   font-size: 1.25rem;
   font-weight: 800;
   letter-spacing: 0.2px;
@@ -487,11 +669,39 @@ onMounted(loadResultado);
   padding: 10px 24px;
   transition: all 0.3s ease;
 }
+
 .q-btn[color="deep-purple-6"] {
-  background: linear-gradient(90deg, #a200dc, #7a00ff) !important;
-  box-shadow: 0 0 15px rgba(162, 0, 220, 0.7);
+  background: linear-gradient(135deg, $primary, $accent) !important;
+  box-shadow: 0 0 18px rgba(184, 58, 45, 0.7);
 }
+
 .q-btn[color="green-6"] {
-  background: linear-gradient(90deg, #00ff88, #39ff14) !important;
+  background: linear-gradient(135deg, #00ff88, #39ff14) !important;
+  box-shadow: 0 0 18px rgba(0, 255, 136, 0.7);
+}
+
+/* Separadores */
+.q-separator {
+  opacity: 0.4;
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .hero-encabezado {
+    height: 220px;
+  }
+
+  .unidad-titulo {
+    font-size: 1.6rem;
+  }
+
+  .resultados-container {
+    padding: 32px 12px;
+  }
+
+  .resultado-card {
+    padding: 26px 18px;
+  }
 }
 </style>

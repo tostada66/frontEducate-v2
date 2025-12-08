@@ -1,217 +1,234 @@
 <template>
   <q-page class="profesores-admin-page q-pa-md">
-    <!-- 🌈 Título -->
-    <div class="text-h4 text-bold text-center q-mb-md titulo-luminoso">
-      👨‍🏫 Listado General de Profesores
+    <!-- 🔮 Fondo animado -->
+    <div class="bubble-bg">
+      <div class="bubble bubble-1"></div>
+      <div class="bubble bubble-2"></div>
+      <div class="bubble bubble-3"></div>
+      <div class="bubble bubble-4"></div>
     </div>
-    <div class="text-center text-grey-4 q-mb-lg">
-      Filtra, visualiza y exporta los profesores registrados según tus
-      criterios.
+
+    <div class="wave-bg">
+      <div class="wave"></div>
     </div>
 
-    <!-- 🔍 Filtros -->
-    <q-card class="q-pa-md bg-card q-mb-md shadow-4">
-      <div class="row q-col-gutter-md items-center">
-        <!-- Buscador -->
-        <div class="col-12 col-md-4">
-          <q-input
-            v-model="busqueda"
-            label="Buscar profesor por nombre o apellido"
-            outlined
-            dense
-            dark
-            rounded
-            color="white"
-            debounce="200"
-            clearable
-          >
-            <template v-slot:append>
-              <q-icon name="search" />
-            </template>
-          </q-input>
-        </div>
-
-        <!-- Fecha inicio -->
-        <div class="col-12 col-md-4">
-          <q-input
-            label="Desde fecha de registro"
-            outlined
-            dense
-            dark
-            rounded
-            color="white"
-            v-model="fechaInicio"
-            mask="date"
-            readonly
-            @click="abrirCalendario('inicio')"
-          >
-            <template v-slot:prepend>
-              <q-icon name="event" />
-            </template>
-          </q-input>
-
-          <q-popup-proxy
-            ref="popupInicio"
-            transition-show="scale"
-            transition-hide="scale"
-          >
-            <div class="calendar-container">
-              <div class="cal-header text-white text-center text-subtitle2">
-                <q-icon name="event" size="18px" class="q-mr-xs" />
-                Desde fecha
-              </div>
-              <q-date
-                v-model="fechaInicio"
-                mask="YYYY-MM-DD"
-                color="purple"
-                flat
-                bordered
-                minimal
-                @update:model-value="popupInicio.value.hide()"
-              />
-            </div>
-          </q-popup-proxy>
-        </div>
-
-        <!-- Fecha fin -->
-        <div class="col-12 col-md-4">
-          <q-input
-            label="Hasta fecha de registro"
-            outlined
-            dense
-            dark
-            rounded
-            color="white"
-            v-model="fechaFin"
-            mask="date"
-            readonly
-            @click="abrirCalendario('fin')"
-          >
-            <template v-slot:prepend>
-              <q-icon name="event" />
-            </template>
-          </q-input>
-
-          <q-popup-proxy
-            ref="popupFin"
-            transition-show="scale"
-            transition-hide="scale"
-          >
-            <div class="calendar-container">
-              <div class="cal-header text-white text-center text-subtitle2">
-                <q-icon name="event" size="18px" class="q-mr-xs" />
-                Hasta fecha
-              </div>
-              <q-date
-                v-model="fechaFin"
-                mask="YYYY-MM-DD"
-                color="purple"
-                flat
-                bordered
-                minimal
-                @update:model-value="popupFin.value.hide()"
-              />
-            </div>
-          </q-popup-proxy>
-        </div>
+    <!-- 🌌 Contenido principal encima del fondo -->
+    <div class="page-inner">
+      <!-- 🌈 Título -->
+      <div class="text-h4 text-bold text-center q-mb-md titulo-luminoso">
+        👨‍🏫 Listado General de Profesores
+      </div>
+      <div class="text-center text-grey-4 q-mb-lg">
+        Filtra, visualiza y exporta los profesores registrados según tus
+        criterios.
       </div>
 
-      <!-- Botones -->
-      <div class="row justify-center q-mt-md q-gutter-md">
-        <q-btn
-          color="secondary"
-          glossy
-          icon="clear_all"
-          label="Limpiar"
-          @click="limpiarFiltros"
-        />
-        <q-btn
-          color="purple"
-          glossy
-          icon="file_download"
-          label="Exportar Excel"
-          @click="exportarExcel"
-        />
-      </div>
-    </q-card>
-
-    <!-- 📋 Tabla -->
-    <q-card class="shadow-4 q-pa-md bg-card">
-      <q-table
-        :rows="profesoresFiltrados"
-        :columns="columns"
-        row-key="idusuario"
-        :loading="loading"
-        :pagination="{ rowsPerPage: 8 }"
-        flat
-        bordered
-      >
-        <!-- Estado -->
-        <template v-slot:body-cell-estado="props">
-          <q-td :props="props">
-            <q-chip
+      <!-- 🔍 Filtros -->
+      <q-card class="q-pa-md bg-card q-mb-md shadow-4">
+        <div class="row q-col-gutter-md items-center">
+          <!-- Buscador -->
+          <div class="col-12 col-md-4">
+            <q-input
+              v-model="busqueda"
+              label="Buscar profesor por nombre o apellido"
+              outlined
               dense
-              :color="props.row.estado ? 'green-5' : 'red-5'"
-              text-color="white"
+              dark
+              rounded
+              color="white"
+              debounce="200"
+              clearable
             >
-              {{ props.row.estado ? "Activo" : "Inactivo" }}
-            </q-chip>
-          </q-td>
-        </template>
+              <template v-slot:append>
+                <q-icon name="search" />
+              </template>
+            </q-input>
+          </div>
 
-        <!-- Nombre -->
-        <template v-slot:body-cell-nombre="props">
-          <q-td :props="props">
-            <div class="text-bold">
-              {{ props.row.nombres }} {{ props.row.apellidos }}
-            </div>
-            <div class="text-grey-5 text-caption">{{ props.row.correo }}</div>
-          </q-td>
-        </template>
+          <!-- Fecha inicio -->
+          <div class="col-12 col-md-4">
+            <q-input
+              label="Desde fecha de registro"
+              outlined
+              dense
+              dark
+              rounded
+              color="white"
+              v-model="fechaInicio"
+              mask="date"
+              readonly
+              @click="abrirCalendario('inicio')"
+            >
+              <template v-slot:prepend>
+                <q-icon name="event" />
+              </template>
+            </q-input>
 
-        <!-- Cursos -->
-        <template v-slot:body-cell-cursos="props">
-          <q-td :props="props">
-            <q-chip dense color="purple-4" text-color="white">
-              {{ props.row.total_cursos || 0 }} cursos
-            </q-chip>
-          </q-td>
-        </template>
+            <q-popup-proxy
+              ref="popupInicio"
+              transition-show="scale"
+              transition-hide="scale"
+            >
+              <div class="calendar-container">
+                <div class="cal-header text-white text-center text-subtitle2">
+                  <q-icon name="event" size="18px" class="q-mr-xs" />
+                  Desde fecha
+                </div>
+                <q-date
+                  v-model="fechaInicio"
+                  mask="YYYY-MM-DD"
+                  color="purple"
+                  flat
+                  bordered
+                  minimal
+                  @update:model-value="popupInicio.value.hide()"
+                />
+              </div>
+            </q-popup-proxy>
+          </div>
 
-        <!-- Fecha -->
-        <template v-slot:body-cell-fecha_registro="props">
-          <q-td :props="props">
-            {{ formatDate(props.row.created_at) }}
-          </q-td>
-        </template>
+          <!-- Fecha fin -->
+          <div class="col-12 col-md-4">
+            <q-input
+              label="Hasta fecha de registro"
+              outlined
+              dense
+              dark
+              rounded
+              color="white"
+              v-model="fechaFin"
+              mask="date"
+              readonly
+              @click="abrirCalendario('fin')"
+            >
+              <template v-slot:prepend>
+                <q-icon name="event" />
+              </template>
+            </q-input>
 
-        <!-- Acciones -->
-        <template v-slot:body-cell-acciones="props">
-          <q-td :props="props">
-            <div class="row justify-center q-gutter-sm">
-              <q-btn
+            <q-popup-proxy
+              ref="popupFin"
+              transition-show="scale"
+              transition-hide="scale"
+            >
+              <div class="calendar-container">
+                <div class="cal-header text-white text-center text-subtitle2">
+                  <q-icon name="event" size="18px" class="q-mr-xs" />
+                  Hasta fecha
+                </div>
+                <q-date
+                  v-model="fechaFin"
+                  mask="YYYY-MM-DD"
+                  color="purple"
+                  flat
+                  bordered
+                  minimal
+                  @update:model-value="popupFin.value.hide()"
+                />
+              </div>
+            </q-popup-proxy>
+          </div>
+        </div>
+
+        <!-- Botones -->
+        <div class="row justify-center q-mt-md q-gutter-md">
+          <q-btn
+            color="secondary"
+            glossy
+            icon="clear_all"
+            label="Limpiar"
+            @click="limpiarFiltros"
+          />
+          <q-btn
+            color="purple"
+            glossy
+            icon="file_download"
+            label="Exportar Excel"
+            @click="exportarExcel"
+          />
+        </div>
+      </q-card>
+
+      <!-- 📋 Tabla -->
+      <q-card class="shadow-4 q-pa-md bg-card">
+        <q-table
+          :rows="profesoresFiltrados"
+          :columns="columns"
+          row-key="idusuario"
+          :loading="loading"
+          :pagination="{ rowsPerPage: 8 }"
+          flat
+          bordered
+        >
+          <!-- Estado -->
+          <template v-slot:body-cell-estado="props">
+            <q-td :props="props">
+              <q-chip
                 dense
-                round
-                color="light-blue-5"
-                icon="visibility"
-                @click="verCatalogo(props.row.idusuario)"
+                :color="props.row.estado ? 'green-5' : 'red-5'"
+                text-color="white"
               >
-                <q-tooltip>Ver Catálogo</q-tooltip>
-              </q-btn>
-              <q-btn
-                dense
-                round
-                color="deep-purple-5"
-                icon="person"
-                @click="verPerfil(props.row.idusuario)"
-              >
-                <q-tooltip>Ver Perfil</q-tooltip>
-              </q-btn>
-            </div>
-          </q-td>
-        </template>
-      </q-table>
-    </q-card>
+                {{ props.row.estado ? "Activo" : "Inactivo" }}
+              </q-chip>
+            </q-td>
+          </template>
+
+          <!-- Nombre -->
+          <template v-slot:body-cell-nombre="props">
+            <q-td :props="props">
+              <div class="text-bold">
+                {{ props.row.nombres }} {{ props.row.apellidos }}
+              </div>
+              <div class="text-grey-5 text-caption">
+                {{ props.row.correo }}
+              </div>
+            </q-td>
+          </template>
+
+          <!-- Cursos -->
+          <template v-slot:body-cell-cursos="props">
+            <q-td :props="props">
+              <q-chip dense color="purple-4" text-color="white">
+                {{ props.row.total_cursos || 0 }} cursos
+              </q-chip>
+            </q-td>
+          </template>
+
+          <!-- Fecha -->
+          <template v-slot:body-cell-fecha_registro="props">
+            <q-td :props="props">
+              {{ formatDate(props.row.created_at) }}
+            </q-td>
+          </template>
+
+          <!-- Acciones -->
+          <template v-slot:body-cell-acciones="props">
+            <q-td :props="props">
+              <div class="row justify-center q-gutter-sm">
+                <q-btn
+                  dense
+                  round
+                  color="light-blue-5"
+                  icon="visibility"
+                  @click="verCatalogo(props.row.idusuario)"
+                >
+                  <q-tooltip>Ver Catálogo</q-tooltip>
+                </q-btn>
+                <q-btn
+                  dense
+                  round
+                  color="deep-purple-5"
+                  icon="person"
+                  @click="verPerfil(props.row.idusuario)"
+                >
+                  <q-tooltip>Ver Perfil</q-tooltip>
+                </q-btn>
+              </div>
+            </q-td>
+          </template>
+        </q-table>
+      </q-card>
+    </div>
   </q-page>
 </template>
 
@@ -304,20 +321,151 @@ function verPerfil(id) {
   router.push({
     name: "admin-profesor-perfil",
     params: { idusuario: id },
-    query: { soloVista: true }, // 🔹 indica que viene desde el listado
+    query: { soloVista: true },
   });
 }
 
 onMounted(() => loadProfesores());
 </script>
 
-<style scoped>
+<style lang="scss" scoped>
+// 🎨 Paleta compartida
+$primary: #b83a2d;
+$accent: #ff6b6b;
+$secondary: #ecf0f1;
+$bg-dark: #111836;
+$bg-card: #19193b;
+
+/* 🌌 Fondo general */
 .profesores-admin-page {
-  background: radial-gradient(circle at 25% 25%, #2b0066, #0d0120 90%);
   min-height: 100vh;
-  color: white;
+  background: radial-gradient(circle at 15% 0%, #222b55, $bg-dark 70%);
+  color: #fff;
+  position: relative;
+  overflow: hidden;
+  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
 }
 
+/* Contenido encima del fondo animado */
+.page-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  position: relative;
+  z-index: 2;
+}
+
+/* ---------- Fondo burbujas ---------- */
+.bubble-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.bubble {
+  position: absolute;
+  border-radius: 50%;
+  opacity: 0.22;
+  animation: bubbleFloat 20s infinite ease-in-out;
+
+  &.bubble-1 {
+    width: 140px;
+    height: 140px;
+    background: radial-gradient(circle, $accent, $primary);
+    left: 8%;
+    top: 10%;
+  }
+
+  &.bubble-2 {
+    width: 110px;
+    height: 110px;
+    background: radial-gradient(circle, #f39c12, $accent);
+    right: 8%;
+    top: 22%;
+    animation-delay: 4s;
+  }
+
+  &.bubble-3 {
+    width: 260px;
+    height: 260px;
+    background: radial-gradient(circle, $primary, $bg-card);
+    right: 14%;
+    bottom: -10%;
+    animation-delay: 8s;
+  }
+
+  &.bubble-4 {
+    width: 90px;
+    height: 90px;
+    background: radial-gradient(circle, $accent, transparent);
+    left: 25%;
+    bottom: 12%;
+    animation-delay: 12s;
+  }
+}
+
+@keyframes bubbleFloat {
+  0%,
+  100% {
+    transform: translateY(100vh) scale(0.8) rotate(0deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.38;
+  }
+  50% {
+    transform: translateY(0) scale(1);
+    opacity: 0.48;
+  }
+  80% {
+    opacity: 0.28;
+  }
+  100% {
+    transform: translateY(-25vh) scale(1.08) rotate(360deg);
+    opacity: 0;
+  }
+}
+
+/* ---------- Ondas inferiores ---------- */
+.wave-bg {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 200px;
+  background: linear-gradient(180deg, transparent, rgba(255, 107, 107, 0.08));
+  z-index: 1;
+  pointer-events: none;
+}
+
+.wave {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 200%;
+  height: 100px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(184, 58, 45, 0.2),
+    transparent,
+    rgba(255, 107, 107, 0.24),
+    transparent
+  );
+  animation: wave 16s ease-in-out infinite;
+}
+
+@keyframes wave {
+  0%,
+  100% {
+    transform: translateX(-50%) rotate(0deg);
+  }
+  50% {
+    transform: translateX(-50%) rotate(180deg);
+  }
+}
+
+/* 🎨 Título */
 .titulo-luminoso {
   background: linear-gradient(90deg, #d2a8ff, #a66cff, #00c6ff);
   -webkit-background-clip: text;
@@ -325,6 +473,7 @@ onMounted(() => loadProfesores());
   text-shadow: 0 0 25px rgba(140, 80, 255, 0.7);
 }
 
+/* 🧊 Tarjetas / paneles */
 .bg-card {
   background: rgba(25, 25, 59, 0.55);
   border-radius: 20px;
@@ -332,6 +481,7 @@ onMounted(() => loadProfesores());
   border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
+/* Inputs */
 .q-input {
   background: rgba(255, 255, 255, 0.1);
   color: white;

@@ -1,68 +1,57 @@
 /* eslint-env node */
 
-/**
- * Quasar v2 + Vite — ESM config
- * Asegúrate que este archivo usa SÓLO 'import' / 'export'
- */
 import { configure } from "quasar/wrappers";
 
-export default configure(function (/* ctx */) {
+export default configure((ctx) => {
+  const API_DEV_PC = "http://127.0.0.1:8000/api"; // cuando pruebas en la PC
+  const API_DEV_LAN = "http://192.168.100.50:8000/api"; // cuando usas APK / emulador
+
   return {
     supportTS: false,
 
-    // Archivos CSS globales
-    css: ["app.scss", "plyr-global.css"], // o 'app.css' si no usas SCSS
+    css: ["app.scss", "plyr-global.css"],
 
-    // Boot files (cargan antes que la app)
     boot: ["pinia", "axios", "auth", "apexcharts", "plyr-css"],
 
-    // Iconos / fuentes extra (opcional)
-    extras: [
-      "roboto-font", // o quítalo si no lo usas
-      "material-icons", // "mdi-v6", "ionicons-v4", etc.
-    ],
+    extras: ["roboto-font", "material-icons"],
 
     build: {
-      // 'hash' es más tolerante si tu servidor no está configurado con history mode
-      vueRouterMode: "hash", // o 'history' si tu servidor está OK
-      // variables de entorno disponibles en el cliente
-      // usa Vite para inyectar prefijo VITE_
+      vueRouterMode: "hash",
+
       env: {
-        VITE_API_BASE_URL:
-          process.env.VITE_API_BASE_URL || "http://127.0.0.1:8000/api",
+        // 👉 si estás en capacitor (APK), usa la IP LAN
+        //    sino, usa el localhost de tu PC
+        API_URL: ctx.mode.capacitor ? API_DEV_LAN : API_DEV_LAN,
+        // si quieres que el navegador de la PC use 127.0.0.1,
+        // cambia la línea de arriba por:
+        // API_URL: ctx.mode.capacitor ? API_DEV_LAN : API_DEV_PC,
       },
 
-      // Vite config extendida
-      vitePlugins: [
-        // puedes agregar plugins de Vite aquí si los necesitas
-      ],
+      vitePlugins: [],
     },
 
     devServer: {
       https: false,
+      host: "0.0.0.0",
       port: 9000,
       open: true,
-      // Proxy para llamadas a /api -> backend Laravel (evita CORS en dev)
       proxy: {
         "/api": {
           target: "http://127.0.0.1:8000",
           changeOrigin: true,
-          // secure: false, // descomenta si usas https self-signed
         },
       },
     },
 
     framework: {
-      config: {
-        // Config global de Quasar (colores, dark, etc.) si lo requieres
-      },
+      config: {},
       plugins: ["Dialog", "Notify"],
     },
 
-    animations: [], // agrega 'fadeIn', etc. si usas animaciones de Quasar
+    animations: [],
 
-    // SSR / PWA / Mobile (ajústalo si lo usas)
     ssr: { pwa: false },
+
     pwa: {
       workboxMode: "generateSW",
       manifest: {
@@ -106,14 +95,10 @@ export default configure(function (/* ctx */) {
       hideSplashscreen: true,
     },
 
-    cordova: {
-      // no suele usarse ya, pero lo dejo por si migras
-    },
+    cordova: {},
 
     electron: {
-      // Ignóralo si no usas Electron
-      bundler: "packager", // o 'builder'
-      // preload: 'src-electron/electron-preload.js',
+      bundler: "packager",
     },
   };
 });

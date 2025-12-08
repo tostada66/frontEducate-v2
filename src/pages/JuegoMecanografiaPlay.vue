@@ -1,5 +1,16 @@
 <template>
   <q-page class="q-pa-none mecanografia-page">
+    <!-- 🌌 Fondo animado -->
+    <div class="bubble-bg">
+      <div class="bubble bubble-1" />
+      <div class="bubble bubble-2" />
+      <div class="bubble bubble-3" />
+      <div class="bubble bubble-4" />
+    </div>
+    <div class="wave-bg">
+      <div class="wave" />
+    </div>
+
     <div class="play-wrapper">
       <!-- 🟣 Topbar -->
       <div class="topbar">
@@ -575,16 +586,142 @@ watch(
 );
 </script>
 
-<style scoped>
+<style lang="scss" scoped>
+// 🎨 Paleta compartida
+$primary: #b83a2d;
+$accent: #ff6b6b;
+$secondary: #ecf0f1;
+$bg-dark: #111836;
+$bg-card: #19193b;
+
+/* 🌌 Fondo general dinámico */
 .mecanografia-page {
   min-height: 100vh;
-  background: radial-gradient(circle at 25% 25%, #3b0a73, #1a0033 85%);
+  background: radial-gradient(circle at 15% 0%, #222b55, $bg-dark 70%);
   color: #fff;
+  position: relative;
+  overflow: hidden;
+  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
 }
+
+/* Burbujas */
+.bubble-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.bubble {
+  position: absolute;
+  border-radius: 50%;
+  opacity: 0.22;
+  animation: bubbleFloat 20s infinite ease-in-out;
+
+  &.bubble-1 {
+    width: 140px;
+    height: 140px;
+    background: radial-gradient(circle, $accent, $primary);
+    left: 8%;
+    top: 10%;
+  }
+
+  &.bubble-2 {
+    width: 110px;
+    height: 110px;
+    background: radial-gradient(circle, #f39c12, $accent);
+    right: 8%;
+    top: 20%;
+    animation-delay: 4s;
+  }
+
+  &.bubble-3 {
+    width: 260px;
+    height: 260px;
+    background: radial-gradient(circle, $primary, $bg-card);
+    right: 14%;
+    bottom: -10%;
+    animation-delay: 8s;
+  }
+
+  &.bubble-4 {
+    width: 90px;
+    height: 90px;
+    background: radial-gradient(circle, $accent, transparent);
+    left: 25%;
+    bottom: 12%;
+    animation-delay: 12s;
+  }
+}
+
+@keyframes bubbleFloat {
+  0%,
+  100% {
+    transform: translateY(100vh) scale(0.8) rotate(0deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.38;
+  }
+  50% {
+    transform: translateY(0) scale(1);
+    opacity: 0.48;
+  }
+  80% {
+    opacity: 0.28;
+  }
+  100% {
+    transform: translateY(-25vh) scale(1.08) rotate(360deg);
+    opacity: 0;
+  }
+}
+
+/* Ondas inferiores */
+.wave-bg {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 200px;
+  background: linear-gradient(180deg, transparent, rgba(255, 107, 107, 0.08));
+  z-index: 1;
+  pointer-events: none;
+}
+
+.wave {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 200%;
+  height: 100px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(184, 58, 45, 0.2),
+    transparent,
+    rgba(255, 107, 107, 0.24),
+    transparent
+  );
+  animation: wave 16s ease-in-out infinite;
+}
+
+@keyframes wave {
+  0%,
+  100% {
+    transform: translateX(-50%) rotate(0deg);
+  }
+  50% {
+    transform: translateX(-50%) rotate(180deg);
+  }
+}
+
+/* Contenido principal */
 .play-wrapper {
   max-width: 1080px;
   margin: 0 auto;
   padding: 18px 16px 48px;
+  position: relative;
+  z-index: 2;
 }
 
 /* Topbar */
@@ -596,6 +733,7 @@ watch(
   border-radius: 14px;
   padding: 10px 14px;
   margin-bottom: 16px;
+  backdrop-filter: blur(8px);
 }
 .titulo {
   font-weight: 800;
@@ -612,12 +750,13 @@ watch(
 
 /* Card */
 .game-card {
-  background: rgba(30, 0, 70, 0.85);
-  border: 2px solid rgba(255, 255, 255, 0.15);
-  border-radius: 20px;
+  background: radial-gradient(circle at 10% 0%, #26284e, $bg-card 70%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 22px;
   padding: 26px 20px 34px;
   text-align: center;
-  box-shadow: 0 0 25px rgba(160, 0, 255, 0.4);
+  box-shadow: 0 25px 55px rgba(0, 0, 0, 0.9);
+  backdrop-filter: blur(12px);
 }
 .game-card.shake {
   animation: shake 0.28s ease;
@@ -652,7 +791,8 @@ watch(
   width: 60px;
   height: 70px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -660,14 +800,14 @@ watch(
   transition: 0.2s;
 }
 .letra-box.correcta {
-  background: #1abc9c;
+  background: #2ecc71;
   color: #fff;
-  box-shadow: 0 0 10px #1abc9c;
+  box-shadow: 0 0 12px rgba(46, 204, 113, 0.8);
 }
 .letra-box.incorrecta {
   background: #e74c3c;
   color: #fff;
-  box-shadow: 0 0 10px #e74c3c;
+  box-shadow: 0 0 12px rgba(231, 76, 60, 0.8);
 }
 
 /* Finalizar */
@@ -680,7 +820,7 @@ watch(
   width: 100%;
   height: 16px;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.22);
   overflow: hidden;
   margin-top: 6px;
 }
@@ -723,26 +863,14 @@ watch(
   font-weight: 800;
   user-select: none;
   cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.12);
 }
 .tecla:hover {
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.14);
 }
 .tecla.disabled {
   opacity: 0.45;
   cursor: not-allowed;
-}
-.tecla.activa {
-  background: #b86cff;
-  color: #fff;
-  transform: scale(1.05);
-}
-.tecla.correcta {
-  background: #2ecc71;
-  color: #fff;
-}
-.tecla.incorrecta {
-  background: #e74c3c;
-  color: #fff;
 }
 
 /* Anchuras */
@@ -805,5 +933,20 @@ watch(
   height: 1px;
   padding: 0;
   margin: 0;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .w-space {
+    min-width: 210px;
+  }
+  .palabra-cuadros {
+    gap: 8px;
+  }
+  .letra-box {
+    width: 48px;
+    height: 58px;
+    font-size: 1.8rem;
+  }
 }
 </style>

@@ -1,5 +1,16 @@
 <template>
-  <q-page class="examen-inicio-page q-pa-none">
+  <q-page class="examen-inicio-page">
+    <!-- 🔵 Fondo dinámico -->
+    <div class="bubble-bg">
+      <div class="bubble bubble-1" />
+      <div class="bubble bubble-2" />
+      <div class="bubble bubble-3" />
+      <div class="bubble bubble-4" />
+    </div>
+    <div class="wave-bg">
+      <div class="wave" />
+    </div>
+
     <!-- 🧭 HERO ENCABEZADO -->
     <div class="hero-encabezado">
       <img :src="unidadImagen" alt="Imagen de la unidad" class="hero-img" />
@@ -31,7 +42,7 @@
 
     <!-- 📋 TARJETA DE INFORMACIÓN DEL EXAMEN -->
     <div class="examen-container">
-      <q-card class="shadow-6 q-pa-xl examen-card">
+      <q-card class="shadow-6 examen-card">
         <div class="text-h4 text-morado text-bold q-mb-md text-center">
           ✨ {{ examen?.titulo || "Examen sin título" }} ✨
         </div>
@@ -44,8 +55,8 @@
         <!-- 🔹 Estadísticas -->
         <div class="q-mt-lg row justify-evenly text-center q-col-gutter-lg">
           <div>
-            <div class="text-morado text-bold">
-              <q-icon name="schedule" /> Duración
+            <div class="text-morado text-bold stat-label">
+              <q-icon name="schedule" class="q-mr-xs" /> Duración
             </div>
             <div class="text-h6 text-white">
               {{ (examen?.duracion_segundos / 60).toFixed(0) }} min
@@ -53,15 +64,15 @@
           </div>
 
           <div>
-            <div class="text-morado text-bold">
-              <q-icon name="favorite" color="pink" /> Vidas
+            <div class="text-morado text-bold stat-label">
+              <q-icon name="favorite" class="q-mr-xs" /> Vidas
             </div>
             <div class="text-h6 text-white">{{ examen?.vidas }}</div>
           </div>
 
           <div>
-            <div class="text-morado text-bold">
-              <q-icon name="bar_chart" color="purple" /> Aprobación
+            <div class="text-morado text-bold stat-label">
+              <q-icon name="bar_chart" class="q-mr-xs" /> Aprobación
             </div>
             <div class="text-h6 text-white">
               {{ examen?.minimo_aprobacion }}%
@@ -72,8 +83,9 @@
         <q-separator color="grey-4" spaced />
 
         <!-- 🎯 BOTONES -->
-        <div class="q-mt-xl flex justify-center q-gutter-md">
+        <div class="q-mt-xl flex justify-center q-gutter-md botones-acciones">
           <q-btn
+            class="btn-main"
             color="deep-purple-6"
             glossy
             icon="play_arrow"
@@ -86,6 +98,7 @@
           <!-- 📊 Solo visible para profesores -->
           <q-btn
             v-if="auth.isProfessor"
+            class="btn-secondary"
             color="purple-6"
             glossy
             icon="bar_chart"
@@ -105,12 +118,12 @@ import { ref, onMounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useQuasar } from "quasar";
 import { api } from "boot/axios";
-import { useAuthStore } from "src/stores/auth"; // ✅ para detectar si es profesor
+import { useAuthStore } from "src/stores/auth";
 
 const $q = useQuasar();
 const route = useRoute();
 const router = useRouter();
-const auth = useAuthStore(); // 🧠 acceso al rol del usuario
+const auth = useAuthStore();
 
 const examen = ref(null);
 const unidadImagen = ref("/images/unidad-placeholder.png");
@@ -137,7 +150,6 @@ function goToPlay() {
   });
 }
 
-// 📊 Ir a estadísticas (solo para profesores)
 function goToEstadisticas() {
   router.push({
     name: "examen-estadisticas",
@@ -161,71 +173,204 @@ function volverUnidad() {
 onMounted(() => loadExamen());
 </script>
 
-<style scoped>
-/* 🌿 Fondo blanco */
+<style lang="scss" scoped>
+// 🎨 Paleta compartida
+$primary: #b83a2d;
+$accent: #ff6b6b;
+$secondary: #ecf0f1;
+$bg-dark: #111836;
+$bg-card: #19193b;
+
+/* 🌌 Página con fondo oscuro */
 .examen-inicio-page {
-  background: #ffffff;
+  background: radial-gradient(circle at 15% 0%, #222b55, #111836 60%);
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  position: relative;
+  overflow: hidden;
+}
+
+/* ---------- Fondo dinámico: burbujas ---------- */
+.bubble-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.bubble {
+  position: absolute;
+  border-radius: 50%;
+  opacity: 0.18;
+  animation: bubbleFloat 22s infinite ease-in-out;
+
+  &.bubble-1 {
+    width: 140px;
+    height: 140px;
+    background: radial-gradient(circle, $accent, $primary);
+    left: 8%;
+    top: 12%;
+  }
+
+  &.bubble-2 {
+    width: 110px;
+    height: 110px;
+    background: radial-gradient(circle, #f39c12, $accent);
+    right: 10%;
+    top: 18%;
+    animation-delay: 4s;
+  }
+
+  &.bubble-3 {
+    width: 260px;
+    height: 260px;
+    background: radial-gradient(circle, $primary, $bg-card);
+    right: 15%;
+    bottom: -8%;
+    animation-delay: 8s;
+  }
+
+  &.bubble-4 {
+    width: 90px;
+    height: 90px;
+    background: radial-gradient(circle, $accent, transparent);
+    left: 22%;
+    bottom: 10%;
+    animation-delay: 12s;
+  }
+}
+
+@keyframes bubbleFloat {
+  0%,
+  100% {
+    transform: translateY(100vh) scale(0.8) rotate(0deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.3;
+  }
+  50% {
+    transform: translateY(0) scale(1);
+    opacity: 0.4;
+  }
+  80% {
+    opacity: 0.25;
+  }
+  100% {
+    transform: translateY(-25vh) scale(1.1) rotate(360deg);
+    opacity: 0;
+  }
+}
+
+/* ---------- Ondas inferiores ---------- */
+.wave-bg {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 200px;
+  background: linear-gradient(180deg, transparent, rgba(255, 107, 107, 0.06));
+  z-index: 1;
+  pointer-events: none;
+}
+
+.wave {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 200%;
+  height: 100px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(184, 58, 45, 0.18),
+    transparent,
+    rgba(255, 107, 107, 0.22),
+    transparent
+  );
+  animation: wave 16s ease-in-out infinite;
+}
+
+@keyframes wave {
+  0%,
+  100% {
+    transform: translateX(-50%) rotate(0deg);
+  }
+  50% {
+    transform: translateX(-50%) rotate(180deg);
+  }
+}
+
+/* Contenido por encima del fondo dinámico */
+.hero-encabezado,
+.examen-container {
+  position: relative;
+  z-index: 2;
 }
 
 /* 🧭 HERO */
 .hero-encabezado {
-  position: relative;
   width: 100%;
   height: 260px;
   overflow: hidden;
-  border-bottom: 3px solid rgba(162, 0, 220, 0.4);
-  box-shadow: 0 4px 15px rgba(150, 0, 255, 0.2);
+  border-bottom: 2px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
 }
 .hero-img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  filter: brightness(0.8);
+  filter: brightness(0.65);
 }
 .hero-overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.2));
+  background: linear-gradient(
+    to top right,
+    rgba(5, 7, 29, 0.9),
+    rgba(24, 17, 54, 0.7),
+    rgba(5, 7, 29, 0.2)
+  );
   display: flex;
   align-items: flex-end;
   justify-content: flex-start;
 }
 .hero-content {
   width: 100%;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
   height: 100%;
 }
 
 /* 🧾 Unidad */
+.unidad-info {
+  max-width: 700px;
+}
 .unidad-titulo {
-  font-size: 2.4rem;
+  font-size: 2.3rem;
   font-weight: 900;
-  color: #fff;
-  text-shadow: 0 0 12px #a200dc, 0 0 25px #d86cff;
+  color: #ffffff;
+  text-shadow: 0 0 14px #a200dc, 0 0 32px #ff6bff;
 }
 .unidad-curso {
-  font-size: 1.2rem;
+  font-size: 1.1rem;
   color: #e5d9ff;
-  text-shadow: 0 0 6px rgba(255, 255, 255, 0.3);
+  text-shadow: 0 0 6px rgba(0, 0, 0, 0.7);
 }
 
 /* 🔙 Botón volver */
 .boton-volver {
-  background: linear-gradient(90deg, #00cc66, #39ff14) !important;
+  background: linear-gradient(120deg, #00cc66, #39ff14) !important;
   color: #fff !important;
-  font-weight: 600;
-  border-radius: 999px;
-  box-shadow: 0 0 10px rgba(57, 255, 20, 0.5);
-  transition: all 0.3s ease;
-}
-.boton-volver:hover {
-  transform: scale(1.05);
-  box-shadow: 0 0 20px rgba(57, 255, 20, 0.8);
+  font-weight: 600 !important;
+  border-radius: 999px !important;
+  box-shadow: 0 0 16px rgba(57, 255, 20, 0.65) !important;
+  text-transform: none !important;
+  transition: all 0.25s ease !important;
+
+  &:hover {
+    transform: translateY(-1px) scale(1.03);
+    box-shadow: 0 0 24px rgba(57, 255, 20, 0.9) !important;
+  }
 }
 
 /* 📊 Tarjeta principal */
@@ -234,18 +379,18 @@ onMounted(() => loadExamen());
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 80px 20px;
+  padding: 60px 16px 80px;
 }
 .examen-card {
   max-width: 900px;
   width: 100%;
-  border-radius: 30px;
-  padding: 50px 60px;
-  background: linear-gradient(180deg, #5b02a6, #2e0068);
+  border-radius: 26px;
+  padding: 40px 40px 48px;
+  background: radial-gradient(circle at 10% 0%, #26284e, #19193b 60%, #111836);
   color: white;
-  box-shadow: 0 0 25px rgba(162, 0, 220, 0.5);
-  backdrop-filter: blur(6px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 26px 60px rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   animation: fadeInUp 0.8s ease;
 }
 @keyframes fadeInUp {
@@ -261,37 +406,97 @@ onMounted(() => loadExamen());
 
 /* Título */
 .text-h4 {
-  font-size: 2rem;
-  text-shadow: 0 0 12px #b86cff, 0 0 25px #a200dc;
+  font-size: 1.9rem;
+  text-shadow: 0 0 12px #b86cff, 0 0 26px #a200dc;
 }
 
 /* Textos */
 .text-morado {
-  color: #d2a8ff;
-  text-shadow: 0 0 8px #b86cff, 0 0 16px #a200dc;
+  color: #e0c7ff;
 }
 .text-light {
-  color: #e6dfff;
-  text-shadow: 0 0 6px rgba(255, 255, 255, 0.25);
+  color: #f0e7ff;
+  text-shadow: 0 0 6px rgba(0, 0, 0, 0.7);
 }
 
-/* Botón principal */
-.q-btn[color="deep-purple-6"] {
-  background: linear-gradient(90deg, #a200dc, #7a00ff) !important;
-  box-shadow: 0 0 15px rgba(162, 0, 220, 0.6);
-  color: #fff !important;
-  text-shadow: 0 0 8px #e0b3ff;
-  font-weight: 700;
-}
-.q-btn[color="deep-purple-6"]:hover {
-  box-shadow: 0 0 25px rgba(162, 0, 220, 0.9);
-  transform: scale(1.06);
+/* Etiquetas de stats */
+.stat-label {
+  font-size: 0.95rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
 /* Separador */
 .q-separator {
   opacity: 0.3;
-  margin: 10px 0;
-  border-color: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+/* 🎯 Botones principales */
+.btn-main {
+  padding: 0.75rem 1.9rem !important;
+  background: linear-gradient(135deg, $primary, $accent) !important;
+  border-radius: 999px !important;
+  border: none !important;
+  color: #fff !important;
+  font-weight: 700 !important;
+  text-transform: none !important;
+  box-shadow: 0 0 22px rgba(184, 58, 45, 0.75) !important;
+  text-shadow: 0 0 8px rgba(0, 0, 0, 0.7);
+  transition: all 0.25s ease !important;
+
+  &:hover {
+    transform: translateY(-1px) scale(1.04);
+    box-shadow: 0 0 32px rgba(184, 58, 45, 0.95) !important;
+  }
+}
+
+.btn-secondary {
+  padding: 0.75rem 1.8rem !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  color: #e8ddff !important;
+  font-weight: 600 !important;
+  text-transform: none !important;
+  box-shadow: 0 0 18px rgba(141, 115, 255, 0.6) !important;
+  transition: all 0.25s ease !important;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.12) !important;
+    border-color: #d2a8ff !important;
+    transform: translateY(-1px) scale(1.03);
+  }
+}
+
+.botones-acciones {
+  flex-wrap: wrap;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 768px) {
+  .hero-encabezado {
+    height: 220px;
+  }
+
+  .unidad-titulo {
+    font-size: 1.8rem;
+  }
+
+  .examen-card {
+    padding: 28px 18px 32px;
+    border-radius: 20px;
+  }
+
+  .botones-acciones {
+    flex-direction: column;
+    align-items: stretch;
+
+    .btn-main,
+    .btn-secondary {
+      width: 100%;
+      justify-content: center;
+    }
+  }
 }
 </style>

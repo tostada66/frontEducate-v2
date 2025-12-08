@@ -1,5 +1,16 @@
 <template>
   <q-page class="juego-inicio-page q-pa-none">
+    <!-- 🔵 Fondo animado -->
+    <div class="bubble-bg">
+      <div class="bubble bubble-1" />
+      <div class="bubble bubble-2" />
+      <div class="bubble bubble-3" />
+      <div class="bubble bubble-4" />
+    </div>
+    <div class="wave-bg">
+      <div class="wave" />
+    </div>
+
     <!-- 🎓 ENCABEZADO DE LA UNIDAD -->
     <div class="curso-header">
       <img
@@ -117,7 +128,7 @@ async function loadJuego() {
         ? `http://127.0.0.1:8000/storage/${cursoJuego.value.unidad.imagen}`
         : "/images/unidad-placeholder.jpg");
 
-    // 🖼️ Imagen del juego (prioridad: juego base > curso_juego personalizada)
+    // 🖼️ Imagen del juego
     juegoImagen.value =
       juego.value?.imagen_url ||
       (cursoJuego.value?.imagen
@@ -143,9 +154,21 @@ function resolveJuegoType() {
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "");
 
+  // ⌨️ Mecanografía
   if (tipo.includes("mecanografia")) return "mecanografia";
-  if (tipo.includes("memoria")) return "memoria";
-  if (tipo.includes("reciclaje")) return "reciclaje";
+
+  // 🃏 Memoria (cartas)
+  if (tipo.includes("memoria") || tipo.includes("cartas")) return "memoria";
+
+  // ♻️ Reciclaje / Clasifica operaciones
+  if (
+    tipo.includes("reciclaje") ||
+    tipo.includes("clasifica") ||
+    tipo.includes("operac") // "operaciones"
+  ) {
+    return "reciclaje";
+  }
+
   return null;
 }
 
@@ -195,13 +218,143 @@ function volverUnidad() {
 onMounted(() => loadJuego());
 </script>
 
-<style scoped>
+<style lang="scss" scoped>
+// 🎨 Paleta compartida
+$primary: #b83a2d;
+$accent: #ff6b6b;
+$secondary: #ecf0f1;
+$bg-dark: #111836;
+$bg-card: #19193b;
+
+/* 🌌 Fondo general con animación */
+.juego-inicio-page {
+  min-height: 100vh;
+  position: relative;
+  background: radial-gradient(circle at 15% 0%, #222b55, $bg-dark 70%);
+  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------- Fondo burbujas ---------- */
+.bubble-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.bubble {
+  position: absolute;
+  border-radius: 50%;
+  opacity: 0.2;
+  animation: bubbleFloat 20s infinite ease-in-out;
+
+  &.bubble-1 {
+    width: 140px;
+    height: 140px;
+    background: radial-gradient(circle, $accent, $primary);
+    left: 8%;
+    top: 12%;
+  }
+
+  &.bubble-2 {
+    width: 110px;
+    height: 110px;
+    background: radial-gradient(circle, #f39c12, $accent);
+    right: 10%;
+    top: 20%;
+    animation-delay: 4s;
+  }
+
+  &.bubble-3 {
+    width: 260px;
+    height: 260px;
+    background: radial-gradient(circle, $primary, $bg-card);
+    right: 15%;
+    bottom: -8%;
+    animation-delay: 8s;
+  }
+
+  &.bubble-4 {
+    width: 90px;
+    height: 90px;
+    background: radial-gradient(circle, $accent, transparent);
+    left: 22%;
+    bottom: 10%;
+    animation-delay: 12s;
+  }
+}
+
+@keyframes bubbleFloat {
+  0%,
+  100% {
+    transform: translateY(100vh) scale(0.8) rotate(0deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.35;
+  }
+  50% {
+    transform: translateY(0) scale(1);
+    opacity: 0.45;
+  }
+  80% {
+    opacity: 0.25;
+  }
+  100% {
+    transform: translateY(-25vh) scale(1.1) rotate(360deg);
+    opacity: 0;
+  }
+}
+
+/* ---------- Ondas inferiores ---------- */
+.wave-bg {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 200px;
+  background: linear-gradient(180deg, transparent, rgba(255, 107, 107, 0.08));
+  z-index: 1;
+  pointer-events: none;
+}
+
+.wave {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 200%;
+  height: 100px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(184, 58, 45, 0.2),
+    transparent,
+    rgba(255, 107, 107, 0.24),
+    transparent
+  );
+  animation: wave 16s ease-in-out infinite;
+}
+
+@keyframes wave {
+  0%,
+  100% {
+    transform: translateX(-50%) rotate(0deg);
+  }
+  50% {
+    transform: translateX(-50%) rotate(180deg);
+  }
+}
+
 /* 🎓 Encabezado de la unidad */
 .curso-header {
   position: relative;
   height: 260px;
   overflow: hidden;
   border-bottom: 3px solid rgba(162, 0, 220, 0.4);
+  z-index: 2;
 }
 .curso-header-img {
   width: 100%;
@@ -216,7 +369,7 @@ onMounted(() => loadJuego());
   flex-direction: column;
   justify-content: flex-end;
   padding: 30px 40px;
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.75), transparent);
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.8), transparent);
 }
 .curso-header-content {
   color: #fff;
@@ -226,26 +379,31 @@ onMounted(() => loadJuego());
   align-self: flex-start;
   margin-top: 10px;
   font-weight: 600;
-  border-radius: 10px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #00cc66, #32ff7e) !important;
+  color: #fff !important;
+  box-shadow: 0 0 8px rgba(57, 255, 20, 0.4);
 }
 
 /* 💜 Portada del juego */
 .juego-section {
-  background: radial-gradient(circle at center, #4a009f 0%, #210043 100%);
-  padding: 80px 20px;
+  padding: 80px 20px 70px;
   display: flex;
   justify-content: center;
+  position: relative;
+  z-index: 2;
 }
 .juego-card {
   max-width: 850px;
   width: 100%;
   border-radius: 30px;
-  background: linear-gradient(180deg, #5b02a6, #2e0068);
-  box-shadow: 0 0 30px rgba(162, 0, 220, 0.6);
+  background: radial-gradient(circle at 10% 0%, #26284e, $bg-card 60%);
+  box-shadow: 0 25px 55px rgba(0, 0, 0, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   overflow: hidden;
   text-align: center;
   color: white;
-  padding-bottom: 50px;
+  padding-bottom: 40px;
 }
 .juego-portada {
   width: 100%;
@@ -264,19 +422,30 @@ onMounted(() => loadJuego());
 }
 .btn-jugar {
   font-weight: 700;
-  background: linear-gradient(90deg, #a200dc, #7a00ff) !important;
-  box-shadow: 0 0 20px rgba(162, 0, 220, 0.6);
-  animation: pulse 2.8s infinite;
+  background: linear-gradient(135deg, $primary, $accent) !important;
+  box-shadow: 0 0 20px rgba(184, 58, 45, 0.6);
+  border-radius: 999px;
+  transition: all 0.25s ease;
 }
-@keyframes pulse {
-  0%,
-  100% {
-    transform: scale(1);
-    box-shadow: 0 0 18px rgba(162, 0, 220, 0.6);
+.btn-jugar:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 0 26px rgba(184, 58, 45, 0.85);
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 768px) {
+  .curso-header {
+    height: 220px;
   }
-  50% {
-    transform: scale(1.05);
-    box-shadow: 0 0 28px rgba(200, 140, 255, 0.8);
+  .curso-header-overlay {
+    padding: 20px 16px;
+  }
+  .juego-card {
+    border-radius: 22px;
+  }
+  .juego-portada {
+    border-top-left-radius: 22px;
+    border-top-right-radius: 22px;
   }
 }
 </style>

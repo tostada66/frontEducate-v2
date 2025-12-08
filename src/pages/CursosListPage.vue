@@ -66,10 +66,12 @@
         />
       </div>
 
-      <!-- 🔹 Filtros (MISMO ESTILO QUE DASHBOARD ESTUDIANTE) -->
+      <!-- 🔹 Filtros -->
       <q-card flat class="q-pa-md q-mb-xl bg-filtros">
         <div class="row q-col-gutter-md">
+          <!-- Nombre -->
           <div class="col-12 col-md-3">
+            <div class="filtro-label">Buscar</div>
             <q-input
               v-model="filtros.nombre"
               outlined
@@ -80,7 +82,9 @@
             />
           </div>
 
+          <!-- Categoría -->
           <div class="col-12 col-md-3">
+            <div class="filtro-label">Categoría</div>
             <q-select
               v-model="filtros.categoria"
               :options="categoriasOptions"
@@ -90,32 +94,36 @@
               map-options
               outlined
               dense
-              placeholder="Categoría"
+              placeholder="Todas las categorías"
               class="campo-filtro"
               clearable
               :loading="loadingCategorias"
             />
           </div>
 
+          <!-- Nivel -->
           <div class="col-12 col-md-3">
+            <div class="filtro-label">Nivel</div>
             <q-select
               v-model="filtros.nivel"
               :options="niveles"
               outlined
               dense
-              placeholder="Nivel"
+              placeholder="Todos los niveles"
               class="campo-filtro"
               clearable
             />
           </div>
 
+          <!-- Estado -->
           <div class="col-12 col-md-3">
+            <div class="filtro-label">Estado</div>
             <q-select
               v-model="filtros.estado"
               :options="estados"
               outlined
               dense
-              placeholder="Estado"
+              placeholder="Todos los estados"
               class="campo-filtro"
               clearable
             />
@@ -270,21 +278,20 @@
           <template #body-cell-acciones="props">
             <q-td class="text-center">
               <div class="row justify-center q-gutter-xs">
+                <!-- ✏️ Editar: borrador, rechazado o publicado EN VENTANA DE EDICIÓN -->
                 <q-btn
-                  v-if="
-                    auth.isProfessor &&
-                    ['borrador', 'rechazado'].includes(props.row.estado)
-                  "
+                  v-if="puedeEditarCurso(props.row)"
                   dense
                   flat
                   round
                   icon="edit"
                   color="primary"
-                  @click="editCurso(props.row.idcurso)"
+                  @click="editCurso(props.row)"
                 >
                   <q-tooltip>Editar curso</q-tooltip>
                 </q-btn>
 
+                <!-- 🗑 Eliminar: solo borrador / rechazado -->
                 <q-btn
                   v-if="
                     auth.isProfessor &&
@@ -414,6 +421,22 @@ function getEstadoColor(estado) {
   return map[estado] || "grey";
 }
 
+/** 🔐 ¿Puede ver el lápiz de editar este curso? */
+function puedeEditarCurso(row) {
+  if (!auth.isProfessor) return false;
+
+  if (["borrador", "rechazado"].includes(row.estado)) return true;
+
+  if (
+    row.estado === "publicado" &&
+    row.edicion_activa &&
+    row.edicion_activa.estado === "en_edicion"
+  ) {
+    return true;
+  }
+  return false;
+}
+
 const filteredCursos = computed(() =>
   cursos.value.filter((c) => {
     const matchNombre =
@@ -428,7 +451,6 @@ const filteredCursos = computed(() =>
   })
 );
 
-/* ⏱ Formatear duración (segundos → h:mm:ss / m:ss / Xs) */
 function formatearDuracion(segundos) {
   if (!segundos || segundos <= 0) return "0s";
 
@@ -490,6 +512,7 @@ async function loadCursos() {
       ...c,
       categoria_nombre: c.categoria?.nombre || "Sin categoría",
       imagen_url: c.imagen_url || null,
+      edicion_activa: c.edicion_activa || c.edicionActiva || null,
     }));
   } catch {
     $q.notify({ type: "negative", message: "Error cargando cursos" });
@@ -510,9 +533,21 @@ async function loadCategorias() {
   }
 }
 
-function editCurso(id) {
-  router.push({ name: "cursos-edit", params: { idcurso: id } });
+function editCurso(row) {
+  const params = { idcurso: row.idcurso };
+  const query = {};
+
+  if (
+    row.estado === "publicado" &&
+    row.edicion_activa &&
+    row.edicion_activa.estado === "en_edicion"
+  ) {
+    query.modo = "edicion";
+  }
+
+  router.push({ name: "cursos-edit", params, query });
 }
+
 function goUnidades(id) {
   router.push({ name: "unidades-list", params: { idcurso: id } });
 }
@@ -568,7 +603,7 @@ onMounted(() => {
   z-index: 1;
 }
 
-/* Óvalos animados al fondo (mismo estilo dashboard) */
+/* Óvalos animados */
 .dashboard-animated-bg {
   position: fixed;
   inset: 0;
@@ -705,7 +740,7 @@ onMounted(() => {
   border-radius: 999px;
 }
 
-/* 🎛 Toggle vista (Catálogo / Tabla) estilo pill azul */
+/* 🎛 Toggle vista (Catálogo / Tabla) */
 .toggle-wrapper {
   position: relative;
   z-index: 2;
@@ -734,7 +769,7 @@ onMounted(() => {
   color: #1e88e5 !important;
 }
 
-/* 🎨 Filtros – MISMO ESTILO QUE DASHBOARD ESTUDIANTE */
+/* 🎨 Filtros */
 .bg-filtros {
   background: rgba(9, 11, 30, 0.96);
   border-radius: 24px;
@@ -747,7 +782,18 @@ onMounted(() => {
   background: transparent;
 }
 
-/* Campo tipo píldora blanco */
+/* Etiqueta arriba del filtro */
+.filtro-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: #c6cffd;
+  margin-left: 10px;
+  margin-bottom: 4px;
+}
+
+/* Campo tipo píldora morado */
 .campo-filtro :deep(.q-field__control) {
   background: #4115a8ce !important;
   border-radius: 999px !important;
@@ -769,15 +815,20 @@ onMounted(() => {
   font-weight: 500;
 }
 
-.campo-filtro :deep(input::placeholder) {
+/* Placeholders bien visibles */
+.campo-filtro :deep(input::placeholder),
+.campo-filtro :deep(.q-placeholder) {
   color: #fff6f6 !important;
+  opacity: 0.95 !important;
 }
 
+/* Icono de desplegable */
 .campo-filtro :deep(.q-field__append .q-icon),
 .campo-filtro :deep(.q-field__prepend .q-icon) {
-  color: #757575;
+  color: rgba(255, 255, 255, 0.9);
 }
 
+/* ========= TABLA ========= */
 .tabla-blanca {
   background: rgba(25, 25, 59, 0.95) !important;
   color: #ecf0f1 !important;
@@ -789,7 +840,7 @@ onMounted(() => {
   margin-top: 12px;
 }
 
-/* Encabezado oscuro con leve degradado */
+/* Encabezado */
 .tabla-blanca thead th {
   background: linear-gradient(90deg, #232a55, #323c78) !important;
   color: #ffffff !important;
@@ -799,7 +850,7 @@ onMounted(() => {
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
 }
 
-/* Filas: fondo oscuro, texto claro */
+/* Filas */
 .tabla-blanca tbody td {
   background: rgba(14, 18, 44, 0.98) !important;
   color: #e0e6ff !important;
@@ -807,24 +858,21 @@ onMounted(() => {
   transition: background 0.25s ease, transform 0.15s ease;
 }
 
-/* Fila par ligeramente más clara */
 .tabla-blanca tbody tr:nth-child(even) td {
   background: rgba(22, 26, 58, 0.98) !important;
 }
 
-/* Hover con brillo suave tipo glass */
 .tabla-blanca tbody tr:hover td {
   background: radial-gradient(circle at 0 0, #2b3569, #151936) !important;
 }
 
-/* Barra inferior (paginación/info) */
+/* Bottom */
 .tabla-blanca .q-table__bottom {
   background: rgba(9, 11, 30, 0.98) !important;
   color: #d0d7ff !important;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-/* Controles dentro de la tabla (select, input de paginación, etc.) */
 .tabla-blanca :deep(.q-field__control) {
   background: rgba(8, 11, 32, 0.95) !important;
   border-radius: 999px !important;
@@ -841,7 +889,7 @@ onMounted(() => {
   color: rgba(255, 255, 255, 0.7) !important;
 }
 
-/* 🧩 Tarjetas de cursos estilo oscuro (como dashboard estudiante) */
+/* 🧩 Cards cursos */
 .curso-card {
   border-radius: 18px;
   overflow: hidden;
@@ -900,7 +948,7 @@ onMounted(() => {
   color: #e0e6ff;
 }
 
-/* Botones de la card al estilo dashboard */
+/* Botones card */
 .acciones-card {
   padding: 16px 20px 20px;
   gap: 12px;
@@ -925,7 +973,7 @@ onMounted(() => {
   box-shadow: 0 0 26px rgba(255, 140, 26, 1);
 }
 
-/* Secundario: borde claro */
+/* Secundario */
 .btn-card-secundario {
   background: transparent;
   color: #ffb347;

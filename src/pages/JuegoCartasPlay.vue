@@ -1,5 +1,16 @@
 <template>
   <q-page class="q-pa-none cartas-page">
+    <!-- 🌌 Fondo animado -->
+    <div class="bubble-bg">
+      <div class="bubble bubble-1" />
+      <div class="bubble bubble-2" />
+      <div class="bubble bubble-3" />
+      <div class="bubble bubble-4" />
+    </div>
+    <div class="wave-bg">
+      <div class="wave" />
+    </div>
+
     <!-- ⏱️ Contador flotante (sin oscurecer) -->
     <transition name="fade">
       <div v-if="mostrandoCuenta" class="cuenta-float">
@@ -127,6 +138,7 @@
 </template>
 
 <script setup>
+// 💡 Tu script se queda igual (no lo toco)
 import {
   ref,
   computed,
@@ -585,17 +597,142 @@ watch(
 );
 </script>
 
-<style scoped>
+<style lang="scss" scoped>
+// 🎨 Paleta compartida
+$primary: #b83a2d;
+$accent: #ff6b6b;
+$secondary: #ecf0f1;
+$bg-dark: #111836;
+$bg-card: #19193b;
+
+/* 🌌 Fondo general */
 .cartas-page {
   min-height: 100vh;
-  background: radial-gradient(circle at 25% 25%, #3b0a73, #1a0033 85%);
+  background: radial-gradient(circle at 15% 0%, #222b55, $bg-dark 70%);
   color: #fff;
   position: relative;
+  overflow: hidden;
+  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
 }
+
+/* ---------- Fondo burbujas ---------- */
+.bubble-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.bubble {
+  position: absolute;
+  border-radius: 50%;
+  opacity: 0.22;
+  animation: bubbleFloat 20s infinite ease-in-out;
+
+  &.bubble-1 {
+    width: 140px;
+    height: 140px;
+    background: radial-gradient(circle, $accent, $primary);
+    left: 8%;
+    top: 10%;
+  }
+
+  &.bubble-2 {
+    width: 110px;
+    height: 110px;
+    background: radial-gradient(circle, #f39c12, $accent);
+    right: 8%;
+    top: 22%;
+    animation-delay: 4s;
+  }
+
+  &.bubble-3 {
+    width: 260px;
+    height: 260px;
+    background: radial-gradient(circle, $primary, $bg-card);
+    right: 14%;
+    bottom: -10%;
+    animation-delay: 8s;
+  }
+
+  &.bubble-4 {
+    width: 90px;
+    height: 90px;
+    background: radial-gradient(circle, $accent, transparent);
+    left: 25%;
+    bottom: 12%;
+    animation-delay: 12s;
+  }
+}
+
+@keyframes bubbleFloat {
+  0%,
+  100% {
+    transform: translateY(100vh) scale(0.8) rotate(0deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.38;
+  }
+  50% {
+    transform: translateY(0) scale(1);
+    opacity: 0.48;
+  }
+  80% {
+    opacity: 0.28;
+  }
+  100% {
+    transform: translateY(-25vh) scale(1.08) rotate(360deg);
+    opacity: 0;
+  }
+}
+
+/* ---------- Ondas inferiores ---------- */
+.wave-bg {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 200px;
+  background: linear-gradient(180deg, transparent, rgba(255, 107, 107, 0.08));
+  z-index: 1;
+  pointer-events: none;
+}
+
+.wave {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 200%;
+  height: 100px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(184, 58, 45, 0.2),
+    transparent,
+    rgba(255, 107, 107, 0.24),
+    transparent
+  );
+  animation: wave 16s ease-in-out infinite;
+}
+
+@keyframes wave {
+  0%,
+  100% {
+    transform: translateX(-50%) rotate(0deg);
+  }
+  50% {
+    transform: translateX(-50%) rotate(180deg);
+  }
+}
+
+/* Contenedor principal */
 .play-wrapper {
   max-width: 1080px;
   margin: 0 auto;
-  padding: 18px 16px 96px; /* espacio para el footer fijo */
+  padding: 18px 16px 96px; // espacio para el footer
+  position: relative;
+  z-index: 2;
 }
 
 /* Topbar */
@@ -603,10 +740,11 @@ watch(
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: rgba(255, 255, 255, 0.08);
-  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.09);
+  border-radius: 16px;
   padding: 12px 16px;
   margin-bottom: 16px;
+  backdrop-filter: blur(8px);
 }
 .titulo {
   font-weight: 800;
@@ -615,13 +753,13 @@ watch(
 }
 
 .stat-badge {
-  font-size: clamp(0.95rem, 1.15vw, 1.15rem);
+  font-size: clamp(0.9rem, 1.05vw, 1.1rem);
   padding: 6px 12px;
   height: 32px;
   display: inline-flex;
   align-items: center;
   border-radius: 999px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
 }
 
 /* Estados */
@@ -652,11 +790,16 @@ watch(
   overflow: hidden;
   aspect-ratio: 4 / 3;
   min-height: 140px;
-  transition: transform 0.25s ease;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
 }
 .card.locked {
   pointer-events: none;
 }
+.card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 38px rgba(0, 0, 0, 0.65);
+}
+
 .card-face {
   position: absolute;
   inset: 0;
@@ -670,15 +813,15 @@ watch(
 
 /* Dorso */
 .card .back {
-  background: linear-gradient(145deg, #5b02a6, #2e0068);
-  box-shadow: 0 0 12px rgba(162, 0, 220, 0.6);
+  background: linear-gradient(145deg, $primary, $accent);
+  box-shadow: 0 0 16px rgba(0, 0, 0, 0.6);
   color: #fff;
 }
 
 /* Frente */
 .card .front {
-  background: rgba(255, 255, 255, 0.07);
-  border: 2px solid rgba(255, 255, 255, 0.15);
+  background: radial-gradient(circle at 10% 0%, #26284e, $bg-card 70%);
+  border: 2px solid rgba(255, 255, 255, 0.12);
   transform: rotateY(180deg);
 }
 .card.flipped .front {
@@ -723,6 +866,7 @@ watch(
   display: flex;
   justify-content: center;
   pointer-events: none;
+  z-index: 3;
 }
 .btn-finalizar {
   pointer-events: all;
@@ -760,21 +904,19 @@ watch(
   }
 }
 
-/* Glow rojo en error */
+/* Glow rojo en error (más suave) */
 .card.glow-bad .front {
-  box-shadow: 0 0 18px rgba(255, 60, 60, 0.9),
-    inset 0 0 18px rgba(255, 60, 60, 0.5);
-  border-color: rgba(255, 60, 60, 0.9);
+  box-shadow: 0 0 18px rgba(255, 77, 77, 0.55);
+  border-color: rgba(255, 77, 77, 0.9);
 }
 
-/* Glow verde en acierto (1s) */
+/* Glow verde en acierto (más suave) */
 .card.glow-ok .front {
-  box-shadow: 0 0 18px rgba(0, 255, 136, 0.9),
-    inset 0 0 18px rgba(0, 255, 136, 0.5);
+  box-shadow: 0 0 18px rgba(0, 255, 136, 0.55);
   border-color: rgba(0, 255, 136, 0.9);
 }
 
-/* Contador flotante: MISMO estilo para texto y número */
+/* Contador flotante: texto + número iguales */
 .cuenta-float {
   position: absolute;
   inset: 0;
@@ -786,7 +928,7 @@ watch(
   pointer-events: none;
 }
 .cuenta-num {
-  font-size: clamp(3rem, 7vw, 6rem);
+  font-size: clamp(2.4rem, 6vw, 4.8rem);
   font-weight: 900;
   color: #ffcd4d;
   text-shadow: 0 0 20px rgba(255, 205, 77, 0.9);
@@ -799,7 +941,7 @@ watch(
     transform: scale(1);
   }
   50% {
-    transform: scale(1.22);
+    transform: scale(1.18);
   }
 }
 
@@ -811,5 +953,19 @@ watch(
 .fade-enter-from,
 .fade-leave-to {
   opacity: 0;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .grid {
+    gap: 12px;
+  }
+  .card {
+    min-height: 120px;
+  }
+  .stat-badge {
+    padding: 4px 10px;
+    height: 30px;
+  }
 }
 </style>

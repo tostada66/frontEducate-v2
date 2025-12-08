@@ -2,11 +2,9 @@
 import { boot } from "quasar/wrappers";
 import axios from "axios";
 
-const baseURL = import.meta.env.DEV
-  ? "http://127.0.0.1:8000/api"
-  : import.meta.env.VITE_API_BASE_URL || "https://api.tu-dominio.com/api";
+// 👇 baseURL viene de quasar.config.js (build.env.API_URL)
+const baseURL = process.env.API_URL;
 
-// 🔧 Instancia principal de Axios
 export const api = axios.create({
   baseURL,
   withCredentials: false,
@@ -20,7 +18,7 @@ export const api = axios.create({
 // ✅ Guardar token
 export function setAuthToken(token) {
   if (token) {
-    api.defaults.headers.common["Authorization"] = `Bearer ${token}`;
+    api.defaults.headers.common.Authorization = `Bearer ${token}`;
     localStorage.setItem("token", token);
   } else {
     clearAuthToken();
@@ -29,14 +27,14 @@ export function setAuthToken(token) {
 
 // ✅ Borrar token
 export function clearAuthToken() {
-  delete api.defaults.headers.common["Authorization"];
+  delete api.defaults.headers.common.Authorization;
   localStorage.removeItem("token");
 }
 
 // 🔎 Interceptor de request
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem("token");
-  if (token) config.headers["Authorization"] = `Bearer ${token}`;
+  if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
 
@@ -49,13 +47,13 @@ api.interceptors.response.use(
     const status = error?.response?.status;
     const url = error?.config?.url || "";
 
-    // ⚠️ 1️⃣ Ignorar 401 del logout → no hacer nada
+    // 1️⃣ Ignorar 401 del logout
     if (status === 401 && url.includes("/logout")) {
       console.info("[AUTH] Logout ya procesado, ignorando 401.");
       return Promise.resolve({ data: { message: "Sesión cerrada" } });
     }
 
-    // ⚠️ 2️⃣ Cualquier otro 401 → sesión inválida o expirada
+    // 2️⃣ Cualquier otro 401 → sesión inválida o expirada
     if (status === 401) {
       console.warn("[AUTH] Sesión expirada o no autorizada.");
 
@@ -64,7 +62,7 @@ api.interceptors.response.use(
         const auth = useAuthStore();
 
         if (auth.token) {
-          auth.clear(); // Limpia el store
+          auth.clear();
         } else {
           clearAuthToken();
         }
@@ -73,7 +71,6 @@ api.interceptors.response.use(
         clearAuthToken();
       }
 
-      // 🚪 Redirigir solo una vez al login
       if (!redirectingToLogin) {
         redirectingToLogin = true;
         try {
@@ -84,12 +81,13 @@ api.interceptors.response.use(
         } catch (e) {
           console.error("[AUTH] Error redirigiendo al login:", e);
         } finally {
-          setTimeout(() => (redirectingToLogin = false), 600);
+          setTimeout(() => {
+            redirectingToLogin = false;
+          }, 600);
         }
       }
     }
 
-    // 🧩 Retornar error formateado
     return Promise.reject({
       status,
       data: error?.response?.data,
@@ -108,6 +106,6 @@ export default boot(({ app }) => {
 
   const saved = localStorage.getItem("token");
   if (saved) {
-    api.defaults.headers.common["Authorization"] = `Bearer ${saved}`;
+    api.defaults.headers.common.Authorization = `Bearer ${saved}`;
   }
 });

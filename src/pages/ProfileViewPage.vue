@@ -1,4 +1,3 @@
-<!-- src/pages/PerfilEditPage.vue -->
 <template>
   <q-page class="perfil-edit-page flex flex-center q-pa-lg">
     <q-card class="perfil-card shadow-10 q-pa-lg">
@@ -35,7 +34,7 @@
           </q-avatar>
 
           <q-btn
-            v-if="editMode"
+            v-if="editMode && !idParam"
             class="q-mt-sm full-width btn-secundario"
             label="Cambiar foto"
             glossy
@@ -58,7 +57,7 @@
             label="Nombres"
             outlined
             dense
-            :disable="!editMode"
+            :disable="!editMode || !!idParam"
             class="input-dark"
           />
           <q-input
@@ -66,7 +65,7 @@
             label="Apellidos"
             outlined
             dense
-            :disable="!editMode"
+            :disable="!editMode || !!idParam"
             class="input-dark"
           />
           <q-input
@@ -74,7 +73,7 @@
             label="Usuario"
             outlined
             dense
-            :disable="!editMode"
+            :disable="!editMode || !!idParam"
             class="input-dark"
           />
           <q-input
@@ -82,7 +81,7 @@
             label="Correo"
             outlined
             dense
-            :disable="!editMode"
+            :disable="!editMode || !!idParam"
             class="input-dark"
           />
           <q-input
@@ -90,7 +89,7 @@
             label="Teléfono"
             outlined
             dense
-            :disable="!editMode"
+            :disable="!editMode || !!idParam"
             class="input-dark"
           />
         </div>
@@ -102,7 +101,7 @@
       <q-card-section>
         <div class="text-subtitle2 text-gradient q-mb-sm">Nivel académico</div>
         <q-select
-          v-if="editMode"
+          v-if="editMode && !idParam"
           v-model="form.nivelacademico"
           :options="nivelesAcademicos"
           label="Selecciona tu nivel académico"
@@ -125,43 +124,27 @@
 
       <q-separator color="grey-8" />
 
-      <!-- 🌐 Redes -->
+      <!-- 🌐 Datos adicionales (del ESTUDIANTE) -->
       <q-card-section>
-        <div class="text-subtitle2 text-gradient q-mb-sm">
-          Redes y presentación
-        </div>
+        <div class="text-subtitle2 text-gradient q-mb-sm">Presentación</div>
+
         <q-input
-          v-model="form.linkedin_url"
-          label="LinkedIn"
+          v-model="form.escuela"
+          label="Escuela / Colegio"
           outlined
           dense
-          :disable="!editMode"
+          :disable="!editMode || !!idParam"
           class="input-dark"
         />
+
         <q-input
-          v-model="form.github_url"
-          label="GitHub"
-          outlined
-          dense
-          :disable="!editMode"
-          class="input-dark"
-        />
-        <q-input
-          v-model="form.web_url"
-          label="Sitio Web"
-          outlined
-          dense
-          :disable="!editMode"
-          class="input-dark"
-        />
-        <q-input
-          v-model="form.bio"
+          v-model="form.biografia"
           label="Biografía"
           type="textarea"
           outlined
           dense
-          :disable="!editMode"
           autogrow
+          :disable="!editMode || !!idParam"
           class="input-dark"
         />
       </q-card-section>
@@ -176,7 +159,7 @@
 
         <!-- Edición -->
         <div
-          v-if="editMode"
+          v-if="editMode && !idParam"
           class="q-pa-sm bg-blur rounded-borders row q-col-gutter-sm"
         >
           <q-chip
@@ -255,10 +238,8 @@ const form = ref({
   correo: "",
   telefono: "",
   nivelacademico: "",
-  linkedin_url: "",
-  github_url: "",
-  web_url: "",
-  bio: "",
+  escuela: "",
+  biografia: "",
 });
 
 const nivelesAcademicos = ["Principiante", "Intermedio", "Avanzado"];
@@ -269,40 +250,6 @@ const loading = ref(false);
 const editMode = ref(false);
 const originalData = ref({});
 const idusuario = ref(null);
-
-// ✅ Reglas de validación
-const reglas = {
-  nombres: [
-    (val) => !!val || "Campo obligatorio.",
-    (val) =>
-      /^[A-Za-zÁÉÍÓÚáéíóúÑñ\s]+$/.test(val) ||
-      "Solo se permiten letras y espacios.",
-  ],
-  apellidos: [
-    (val) => !!val || "Campo obligatorio.",
-    (val) =>
-      /^[A-Za-zÁÉÍÓÚáéíóúÑñ\s]+$/.test(val) ||
-      "Solo se permiten letras y espacios.",
-  ],
-  nombreusuario: [
-    (val) => !!val || "Campo obligatorio.",
-    (val) => val.length <= 15 || "Máximo 15 caracteres.",
-    (val) => /^[A-Za-z0-9_.-]+$/.test(val) || "Solo letras, números o guiones.",
-  ],
-  correo: [
-    (val) => !!val || "Campo obligatorio.",
-    (val) =>
-      /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val) ||
-      "Debe ser un correo electrónico válido.",
-  ],
-  telefono: [
-    (val) => !!val || "Campo obligatorio.",
-    (val) => /^[0-9]+$/.test(val) || "Solo números permitidos.",
-    (val) =>
-      (Number(val) >= 60000000 && Number(val) <= 79999999) ||
-      "Debe estar entre 60000000 y 79999999.",
-  ],
-};
 
 // 🧩 Iniciales del avatar
 const iniciales = computed(() => {
@@ -316,7 +263,7 @@ const iniciales = computed(() => {
 // 📸 Manejo de foto
 const fileInput = ref(null);
 function pickFile() {
-  fileInput.value.click();
+  if (fileInput.value) fileInput.value.click();
 }
 function handleFileChange(e) {
   const file = e.target.files[0];
@@ -327,12 +274,7 @@ function handleFileChange(e) {
 // 🔄 Cargar perfil (admin o estudiante)
 async function loadProfile() {
   try {
-    let url;
-    if (idParam) {
-      url = `/admin/usuarios/${idParam}/perfil`;
-    } else {
-      url = "/me/profile";
-    }
+    const url = idParam ? `/admin/usuarios/${idParam}/perfil` : "/me/profile";
 
     const { data } = await api.get(url);
     const u = data.user || data;
@@ -345,10 +287,9 @@ async function loadProfile() {
       correo: u.correo || "",
       telefono: u.telefono || "",
       nivelacademico: u.nivelacademico || "",
-      linkedin_url: u.linkedin_url || "",
-      github_url: u.github_url || "",
-      web_url: u.web_url || "",
-      bio: u.bio || "",
+      // 👉 vienen del modelo Estudiante (formateados en ProfileController)
+      escuela: u.escuela || "",
+      biografia: u.biografia || "",
     };
     categorias.value = u.categorias || [];
     fotoUrl.value = u.foto_url || null;
@@ -360,15 +301,32 @@ async function loadProfile() {
 
 // 🧾 Guardar perfil propio
 async function updateProfile() {
+  if (idParam) return; // admin sólo visualiza
+
   loading.value = true;
   try {
+    // 1) Actualizar datos básicos + categorías en ProfileController (/me/profile)
     await api.patch("/me/profile", {
-      ...form.value,
+      nombres: form.value.nombres,
+      apellidos: form.value.apellidos,
+      nombreusuario: form.value.nombreusuario,
+      correo: form.value.correo,
+      telefono: form.value.telefono,
+      // si tu /me/profile también acepta nivel/categorías, se envían:
+      nivelacademico: form.value.nivelacademico,
       categorias: categorias.value
         .filter((c) => c.seleccionado)
         .map((c) => c.idcategoria),
     });
 
+    // 2) Actualizar datos del ESTUDIANTE en EstudianteController (/me/estudiante)
+    await api.patch("/me/estudiante", {
+      nivelacademico: form.value.nivelacademico,
+      escuela: form.value.escuela || null,
+      bio: form.value.biografia || null, // 👈 el controlador espera "bio"
+    });
+
+    // 3) Subir foto (si cambió)
     if (fileInput.value?.files[0]) {
       const fd = new FormData();
       fd.append("foto", fileInput.value.files[0]);
@@ -397,11 +355,11 @@ function cancelEdit() {
 
 // 🏷️ Seleccionar categoría
 function toggleCategoria(cat) {
-  if (!editMode.value) return;
+  if (!editMode.value || idParam) return;
   cat.seleccionado = !cat.seleccionado;
 }
 
-// 📚 Cargar categorías
+// 📚 Cargar categorías (todas) para edición
 async function loadAllCategorias() {
   try {
     const { data } = await api.get(
@@ -441,8 +399,7 @@ onMounted(() => {
 
 /* ✨ Círculos animados: mezcla cálido-violeta brillante */
 .perfil-edit-page::before,
-.perfil-edit-page::after,
-.perfil-edit-page::part(extra) {
+.perfil-edit-page::after {
   content: "";
   position: absolute;
   border-radius: 50%;
@@ -505,7 +462,6 @@ onMounted(() => {
   padding: 20px;
 }
 
-/* 🔤 Títulos y subtítulos */
 .text-gradient {
   background: linear-gradient(145deg, #7484fa, #6a5acd);
   -webkit-background-clip: text;
@@ -529,7 +485,7 @@ onMounted(() => {
 
 /* 🧾 Inputs oscuros con más separación y borde naranja en foco */
 .input-dark {
-  margin-bottom: 14px; /* Más armonía visual entre campos */
+  margin-bottom: 14px;
 }
 
 .input-dark :deep(.q-field__control) {
@@ -540,7 +496,6 @@ onMounted(() => {
   border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
-/* borde naranja cuando se selecciona */
 .input-dark :deep(.q-field--focused .q-field__control) {
   border: 2px solid #ff8e53 !important;
   box-shadow: 0 0 10px rgba(255, 120, 80, 0.6);
@@ -550,12 +505,13 @@ onMounted(() => {
   color: #ffffff !important;
   font-weight: 600;
 }
+
 .input-dark :deep(input),
 .input-dark :deep(textarea) {
   color: #ffffff !important;
 }
 
-/* 🧩 Asegurar texto blanco también en selects */
+/* Asegurar texto blanco también en selects */
 .input-dark :deep(.q-field__native),
 .input-dark :deep(.q-field__native span),
 .input-dark :deep(.q-select__content),
@@ -563,7 +519,7 @@ onMounted(() => {
   color: #ffffff !important;
 }
 
-/* 🎯 Flecha (icono) del select también blanca */
+/* Flecha del select blanca */
 .input-dark :deep(.q-field__append .q-icon) {
   color: #ffffff !important;
 }

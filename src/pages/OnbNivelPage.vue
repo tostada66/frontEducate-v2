@@ -1,21 +1,17 @@
 <template>
   <q-page class="nivel-page">
-    <!-- Fondo con partículas de código más dinámicas -->
+    <!-- Fondo con partículas de matemáticas -->
     <div class="code-bg">
-      <div class="code-particle">function learn() { return knowledge++; }</div>
-      <div class="code-particle">const skill = new Programming();</div>
-      <div class="code-particle">if (practice) { improve(); }</div>
-      <div class="code-particle">while (learning) { grow(); }</div>
-      <div class="code-particle">class Developer extends Student {}</div>
-      <div class="code-particle">let experience = 0;</div>
-      <div class="code-particle">
-        for (let i = 0; i &lt; courses.length; i++)
-      </div>
-      <div class="code-particle">return mastery.level;</div>
-      <div class="code-particle">
-        async function study() { await progress; }
-      </div>
-      <div class="code-particle">const journey = new Learning();</div>
+      <div class="code-particle">2 + 3 = 5</div>
+      <div class="code-particle">5 × 4 = 20</div>
+      <div class="code-particle">10 − 7 = 3</div>
+      <div class="code-particle">½ + ½ = 1</div>
+      <div class="code-particle">3, 6, 9, 12…</div>
+      <div class="code-particle">¿Cuánto falta para 10?</div>
+      <div class="code-particle">8 ÷ 2 = 4</div>
+      <div class="code-particle">Perímetro = suma de lados</div>
+      <div class="code-particle">1, 2, 3… ¡a contar!</div>
+      <div class="code-particle">Área = base × altura</div>
     </div>
 
     <!-- Ondas dinámicas de energía -->
@@ -33,7 +29,7 @@
       <div class="pulse-circle circle-3"></div>
     </div>
 
-    <!-- Partículas flotantes de datos -->
+    <!-- Partículas flotantes -->
     <div class="data-particles">
       <div class="data-dot"></div>
       <div class="data-dot"></div>
@@ -46,11 +42,11 @@
     <div class="level-container">
       <!-- Header -->
       <div class="level-header">
-        <div class="level-icon">📚</div>
-        <h1 class="level-title">¿Cuál es tu nivel de experiencia?</h1>
+        <div class="level-icon">🔢</div>
+        <h1 class="level-title">¿Cómo te sientes en Matemáticas?</h1>
         <p class="level-subtitle">
-          Esto nos ayudará a personalizar el contenido y sugerir cursos
-          adecuados para ti
+          Esto nos ayudará a elegir juegos y actividades de matemáticas que se
+          adapten a tu nivel.
         </p>
       </div>
 
@@ -65,12 +61,13 @@
           <div class="card-icon beginner-icon">🌱</div>
           <h3 class="card-title">Principiante</h3>
           <p class="card-description">
-            Soy nuevo en programación o tengo conocimientos muy básicos
+            A veces me cuesta Matemáticas y quiero repasar sumas, restas y las
+            ideas básicas jugando.
           </p>
           <ul class="card-features">
-            <li>Conceptos básicos</li>
-            <li>Proyectos guiados</li>
-            <li>Explicaciones detalladas</li>
+            <li>Sumas y restas sencillas</li>
+            <li>Juegos paso a paso con apoyo visual</li>
+            <li>Explicaciones claras y con ejemplos</li>
           </ul>
         </div>
 
@@ -83,12 +80,13 @@
           <div class="card-icon intermediate-icon">🚀</div>
           <h3 class="card-title">Intermedio</h3>
           <p class="card-description">
-            Tengo algunos conocimientos y he trabajado en proyectos pequeños
+            Ya entiendo bien sumas, restas, multiplicaciones y algunas
+            divisiones y quiero practicar con más problemas.
           </p>
           <ul class="card-features">
-            <li>Estructuras de datos</li>
-            <li>Patrones de diseño</li>
-            <li>Mejores prácticas</li>
+            <li>Tablas de multiplicar y división básica</li>
+            <li>Problemas de varios pasos</li>
+            <li>Figuras, medidas y fracciones fáciles</li>
           </ul>
         </div>
 
@@ -101,63 +99,102 @@
           <div class="card-icon advanced-icon">⭐</div>
           <h3 class="card-title">Avanzado</h3>
           <p class="card-description">
-            Tengo experiencia sólida y busco especializarme
+            Me va bien en Matemáticas y busco retos: fracciones, decimales,
+            porcentajes y problemas más difíciles.
           </p>
           <ul class="card-features">
-            <li>Arquitecturas complejas</li>
-            <li>Optimización</li>
-            <li>Liderazgo técnico</li>
+            <li>Retos de lógica y razonamiento</li>
+            <li>Fracciones, decimales y porcentajes</li>
+            <li>Preparación para contenidos de secundaria</li>
           </ul>
         </div>
       </div>
 
-      <!-- Botón continuar -->
-      <q-btn
-        unelevated
-        :label="selected ? `Continuar como ${selected}` : 'Continuar'"
-        :disable="!selected || loading"
-        :loading="loading"
-        @click="guardarNivel"
-        class="continue-button"
-        no-caps
-      />
+      <!-- Botones -->
+      <div class="buttons-row">
+        <q-btn
+          flat
+          label="Volver"
+          class="btn-back"
+          no-caps
+          @click="volverPasoAnterior"
+        />
+        <q-btn
+          flat
+          label="Cancelar"
+          class="btn-cancel"
+          no-caps
+          @click="cancelarOnboarding"
+        />
+        <q-btn
+          unelevated
+          :label="selected ? `Continuar como ${selected}` : 'Continuar'"
+          :disable="!selected || loading"
+          :loading="loading"
+          @click="guardarNivel"
+          class="btn-continue"
+          no-caps
+        />
+      </div>
     </div>
   </q-page>
 </template>
 
 <script setup>
-import { ref } from "vue";
-import { useRouter, useRoute } from "vue-router";
-import { api } from "boot/axios";
+import { ref, onMounted } from "vue";
+import { useRouter } from "vue-router";
+import { useRegistroEstudianteStore } from "src/stores/RegistroEstudianteStore";
 
 const router = useRouter();
-const route = useRoute();
+const registroStore = useRegistroEstudianteStore();
 
-const selected = ref(null);
 const loading = ref(false);
 
-// obtenemos idusuario de la query
-const idusuario = route.query.idusuario;
+// valor local seleccionado
+const selected = ref(null);
+
+// al montar, leemos lo que haya en el store (si ya eligió antes)
+onMounted(() => {
+  selected.value = registroStore.nivel || null; // usa "nivel" del store
+});
 
 function selectNivel(nivel) {
   selected.value = nivel;
+  registroStore.setNivel(nivel); // guardamos en Pinia
 }
 
+/**
+ * Volver al paso anterior (Crear cuenta)
+ * Usamos push para que el botón "atrás" del navegador
+ * siga navegando normalmente por el flujo.
+ */
+function volverPasoAnterior() {
+  router.push({ name: "register" });
+}
+
+/**
+ * Cancelar onboarding:
+ * - Limpia todo el store
+ * - Vuelve al login (replace para "salir" del flujo)
+ */
+function cancelarOnboarding() {
+  registroStore.reset();
+  router.replace({ name: "login" });
+}
+
+/**
+ * Guardar nivel (ya está en Pinia)
+ * y pasar al siguiente paso de onboarding.
+ * Usamos push para que se pueda volver con "atrás"
+ * a esta pantalla desde intereses.
+ */
 async function guardarNivel() {
-  if (!selected.value || !idusuario) return;
+  if (!selected.value) return;
   loading.value = true;
 
   try {
-    await api.post("/register/estudiante/nivel", {
-      idusuario: idusuario,
-      nivelacademico: selected.value,
-    });
-
-    // Después de guardar, lo mandamos a la vista de intereses
-    router.replace({
-      name: "onb-intereses",
-      query: { idusuario },
-    });
+    registroStore.setNivel(selected.value);
+    router.push({ name: "onb-intereses" });
   } catch (e) {
     console.error(e);
   } finally {
@@ -165,8 +202,8 @@ async function guardarNivel() {
   }
 }
 </script>
+
 <style lang="scss" scoped>
-// Variables de colores
 $primary: #b83a2d;
 $accent: #ff6b6b;
 $secondary: #ecf0f1;
@@ -186,13 +223,10 @@ $info: #3498db;
   position: relative;
   overflow: hidden;
   font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-  padding: 0.7rem 0; // antes 1rem → todavía más bajo
+  padding: 0.7rem 0;
 }
 
-/* =======================
-   Fondo con partículas de código
-   ======================= */
-
+/* Fondo con partículas de matemáticas */
 .code-bg {
   position: fixed;
   top: 0;
@@ -287,10 +321,7 @@ $info: #3498db;
   }
 }
 
-/* =======================
-   Ondas dinámicas de energía
-   ======================= */
-
+/* Ondas dinámicas de energía */
 .energy-waves {
   position: fixed;
   top: 0;
@@ -349,10 +380,7 @@ $info: #3498db;
   }
 }
 
-/* =======================
-   Círculos pulsantes
-   ======================= */
-
+/* Círculos pulsantes */
 .pulse-circles {
   position: fixed;
   top: 0;
@@ -412,10 +440,7 @@ $info: #3498db;
   }
 }
 
-/* =======================
-   Partículas flotantes de datos
-   ======================= */
-
+/* Partículas flotantes */
 .data-particles {
   position: fixed;
   top: 0;
@@ -483,17 +508,14 @@ $info: #3498db;
   }
 }
 
-/* =======================
-   Contenedor principal
-   ======================= */
-
+/* Contenedor principal */
 .level-container {
   background: rgba(25, 25, 59, 0.3);
   backdrop-filter: blur(25px);
   border-radius: 24px;
-  padding: 1.3rem 1.8rem 1.5rem; // menos padding
+  padding: 1.3rem 1.8rem 1.5rem;
   width: 100%;
-  max-width: 920px; // ligeramente más angosto
+  max-width: 920px;
   border: 1px solid rgba(255, 255, 255, 0.15);
   box-shadow: 0 26px 52px rgba(0, 0, 0, 0.3);
   animation: fadeInUp 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
@@ -512,13 +534,10 @@ $info: #3498db;
   }
 }
 
-/* =======================
-   Header (más compacto)
-   ======================= */
-
+/* Header */
 .level-header {
   text-align: center;
-  margin-bottom: 0.9rem; // antes 1.1rem
+  margin-bottom: 0.6rem;
 }
 
 .level-icon {
@@ -526,7 +545,7 @@ $info: #3498db;
   height: 54px;
   background: linear-gradient(135deg, $primary, $accent);
   border-radius: 50%;
-  margin: 0 auto 0.35rem; // pegado al título
+  margin: 0 auto 0.35rem;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -547,9 +566,9 @@ $info: #3498db;
 
 .level-title {
   color: $secondary;
-  font-size: 1.6rem; // antes 1.75
+  font-size: 1.6rem;
   font-weight: 300;
-  margin-bottom: 0.15rem; // antes 0.25
+  margin-bottom: 0.15rem;
   background: linear-gradient(135deg, $secondary, $accent);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -564,15 +583,12 @@ $info: #3498db;
   margin: 0 auto;
 }
 
-/* =======================
-   Cards de nivel
-   ======================= */
-
+/* Cards de nivel */
 .level-options {
   display: flex;
   justify-content: center;
-  gap: 1.3rem; // un poquito más juntas
-  margin-bottom: 1.25rem; // antes 1.6
+  gap: 1.3rem;
+  margin-bottom: 1.25rem;
   flex-wrap: nowrap;
 }
 
@@ -580,7 +596,7 @@ $info: #3498db;
   background: rgba(255, 255, 255, 0.08);
   border: 2px solid rgba(255, 255, 255, 0.1);
   border-radius: 20px;
-  padding: 1.3rem 1.2rem; // antes 1.6
+  padding: 1.3rem 1.2rem;
   cursor: pointer;
   transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
   backdrop-filter: blur(15px);
@@ -665,7 +681,7 @@ $info: #3498db;
   color: $neutral;
   font-size: 0.9rem;
   text-align: center;
-  margin-bottom: 0.6rem; // menos espacio
+  margin-bottom: 0.6rem;
   line-height: 1.4;
 }
 
@@ -691,63 +707,55 @@ $info: #3498db;
   }
 }
 
-/* =======================
-   Botón continuar
-   ======================= */
+/* Fila de botones */
+.buttons-row {
+  display: flex;
+  gap: 0.8rem;
+  justify-content: flex-end;
+  margin-top: 0.8rem;
+}
 
-:deep(.continue-button) {
-  width: auto !important;
-  min-width: 190px !important;
-  padding: 0.8rem 1.8rem !important; // menos alto
-  background: linear-gradient(135deg, $primary, $accent) !important;
-  border: none !important;
-  border-radius: 12px !important;
-  color: white !important;
-  font-size: 0.98rem !important;
-  font-weight: 600 !important;
-  position: relative;
-  overflow: hidden;
-  transition: all 0.3s ease;
-  display: block;
-  margin: 0 auto;
+:deep(.btn-back),
+:deep(.btn-cancel),
+:deep(.btn-continue) {
+  border-radius: 10px !important;
+  padding: 0.7rem 1.4rem !important;
+  font-size: 0.9rem !important;
+  font-weight: 500 !important;
+}
 
-  &::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: -100%;
-    width: 100%;
-    height: 100%;
-    background: linear-gradient(
-      90deg,
-      transparent,
-      rgba(255, 255, 255, 0.3),
-      transparent
-    );
-    transition: left 0.6s ease;
-  }
-
-  &:hover::before {
-    left: 100%;
-  }
+:deep(.btn-back) {
+  background: rgba(255, 255, 255, 0.04) !important;
+  color: $secondary !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
 
   &:hover {
-    transform: translateY(-2px) !important;
-    box-shadow: 0 13px 30px rgba(184, 58, 45, 0.4) !important;
-  }
-
-  &:disabled {
-    opacity: 0.5 !important;
-    cursor: not-allowed !important;
-    transform: none !important;
-    box-shadow: none !important;
+    background: rgba(255, 255, 255, 0.08) !important;
   }
 }
 
-/* =======================
-   Responsive
-   ======================= */
+:deep(.btn-cancel) {
+  background: rgba(255, 255, 255, 0.02) !important;
+  color: $accent !important;
+  border: 1px solid rgba(255, 107, 107, 0.4) !important;
 
+  &:hover {
+    background: rgba(255, 107, 107, 0.1) !important;
+  }
+}
+
+:deep(.btn-continue) {
+  background: linear-gradient(135deg, $primary, $accent) !important;
+  color: #fff !important;
+  border: none !important;
+
+  &:hover {
+    box-shadow: 0 13px 30px rgba(184, 58, 45, 0.4) !important;
+    transform: translateY(-1px) !important;
+  }
+}
+
+/* Responsive */
 @media (max-width: 768px) {
   .level-container {
     padding: 1.2rem 1.3rem 1.3rem;
@@ -774,6 +782,11 @@ $info: #3498db;
 
   .level-subtitle {
     font-size: 0.9rem;
+  }
+
+  .buttons-row {
+    flex-direction: column;
+    align-items: stretch;
   }
 }
 

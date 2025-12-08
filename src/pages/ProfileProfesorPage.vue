@@ -248,15 +248,25 @@
         </q-card-section>
 
         <!-- Botones -->
-        <q-card-actions align="right" class="q-pa-md">
-          <q-btn flat label="Omitir" color="grey-7" to="/login" />
+        <q-card-actions align="between" class="q-pa-md">
+          <div class="row items-center q-gutter-sm">
+            <q-btn
+              flat
+              label="Cancelar"
+              color="grey-5"
+              no-caps
+              @click="cancelarRegistro"
+            />
+            <q-btn flat label="Volver" color="grey-6" no-caps @click="volver" />
+          </div>
+
           <q-btn
             unelevated
             color="primary"
-            label="Guardar y continuar"
+            label="Finalizar registro"
             type="submit"
             :loading="loading"
-            :disable="loading || !canSubmit"
+            :disable="loading"
           />
         </q-card-actions>
       </q-form>
@@ -266,45 +276,60 @@
 
 <script setup>
 import axios from "axios";
-import { ref, reactive, computed, onMounted } from "vue";
-import { useRoute, useRouter } from "vue-router";
+import { ref, reactive, computed, onMounted, watch } from "vue";
+import { useRouter } from "vue-router";
+import { useRegistroProfesorStore } from "src/stores/RegistroProfesorStore";
 
-const route = useRoute();
 const router = useRouter();
-const idusuario = route.query.idusuario;
+const registroProfesorStore = useRegistroProfesorStore();
 
 const loading = ref(false);
 const successMsg = ref("");
 const errors = reactive({ general: "" });
 const formRef = ref(null);
+const idusuario = ref(null); // id del usuario en BD
 
 const api = axios.create({
   baseURL: "http://127.0.0.1:8000/api",
   headers: { Accept: "application/json" },
 });
 
-// Formulario (igual que tu versión)
+// =========================
+//  Datos iniciales de store
+// =========================
+const cuentaStore = registroProfesorStore.cuenta || {};
+const perfilInicial = registroProfesorStore.perfil || {};
+
+// Formulario
 const form = reactive({
-  nombres: "",
-  apellidos: "",
-  correo: "",
-  especialidad: "",
-  bio: "",
-  direccion: "",
-  pais: "",
-  empresa: "",
-  cargo: "",
-  fecha_inicio: "",
-  fecha_fin: "",
-  detalles: "",
-  linkedin_url: "",
-  github_url: "",
-  web_url: "",
+  // nombre completo solo para mostrar
+  nombres:
+    cuentaStore.nombres || cuentaStore.apellidos
+      ? `${cuentaStore.nombres || ""} ${cuentaStore.apellidos || ""}`.trim()
+      : "",
+  apellidos: cuentaStore.apellidos || "",
+  correo: cuentaStore.correo || "",
+
+  especialidad: perfilInicial.especialidad || "",
+  bio: perfilInicial.bio || "",
+  direccion: perfilInicial.direccion || "",
+  pais: perfilInicial.pais || "",
+
+  empresa: perfilInicial.empresa || "",
+  cargo: perfilInicial.cargo || "",
+  fecha_inicio: perfilInicial.fecha_inicio || "",
+  fecha_fin: perfilInicial.fecha_fin || "",
+  detalles: perfilInicial.detalles || "",
+
+  linkedin_url: perfilInicial.linkedin_url || "",
+  github_url: perfilInicial.github_url || "",
+  web_url: perfilInicial.web_url || "",
 });
 
 const fotoUrl = ref(null);
+const fileInput = ref(null);
 
-// 🔴 Errores por campo (añadido)
+// 🔴 Errores por campo
 const fe = reactive({
   foto: "",
   especialidad: "",
@@ -313,31 +338,112 @@ const fe = reactive({
   pais: "",
 });
 
-// Iniciales si no hay foto (igual que tenías)
+// Iniciales si no hay foto
 const iniciales = computed(() => {
-  if (!form.nombres || !form.apellidos) return "U";
-  return (
-    form.nombres.charAt(0).toUpperCase() +
-    form.apellidos.charAt(0).toUpperCase()
-  );
+  const n = cuentaStore.nombres || "";
+  const a = cuentaStore.apellidos || "";
+  if (!n && !a) return "U";
+  return (n.charAt(0) || "U").toUpperCase() + (a.charAt(0) || "").toUpperCase();
 });
 
-// Input file (igual)
-const fileInput = ref(null);
+// =========================
+//  Crear usuario en BD
+// =========================
+async function crearUsuarioDesdeStore() {
+  const c = registroProfesorStore.cuenta;
+
+  // Si no viene del flujo correcto, lo mandamos al login
+  if (!c || c.idrol !== 2) {
+    router.push({ name: "login" });
+    return;
+  }
+
+  // Si ya tenemos idusuario guardado en el store, solo lo reutilizamos
+  if (c.idusuario) {
+    idusuario.value = c.idusuario;
+    return;
+  }
+
+  try {
+    loading.value = true;
+    errors.general = "";
+
+    const payload = {
+      nombres: c.nombres,
+      apellidos: c.apellidos,
+      correo: c.correo,
+      nombreusuario: c.nombreusuario,
+      telefono: c.telefono,
+      password: c.password,
+      password_confirmation: c.password_confirmation,
+      idrol: c.idrol, // 2 = profesor
+    };
+
+    const { data } = await api.post("/register", payload);
+
+    const newId = data.user.idusuario || data.user.id;
+    idusuario.value = newId;
+
+    // Guardamos idusuario también en el store (y en localStorage)
+    registroProfesorStore.setCuenta({ idusuario: newId });
+  } catch (err) {
+    console.error("❌ Error creando usuario profesor:", err.response || err);
+    errors.general =
+      err?.response?.data?.message || "No se pudo crear la cuenta de profesor.";
+  } finally {
+    loading.value = false;
+  }
+}
+
+// =========================
+//  Sincronizar perfil con store (draft)
+// =========================
+watch(
+  form,
+  () => {
+    registroProfesorStore.setPerfil({
+      especialidad: form.especialidad,
+      bio: form.bio,
+      direccion: form.direccion,
+      pais: form.pais,
+      empresa: form.empresa,
+      cargo: form.cargo,
+      fecha_inicio: form.fecha_inicio,
+      fecha_fin: form.fecha_fin,
+      detalles: form.detalles,
+      linkedin_url: form.linkedin_url,
+      github_url: form.github_url,
+      web_url: form.web_url,
+    });
+  },
+  { deep: true }
+);
+
+// =========================
+//  Foto
+// =========================
 function pickFile() {
+  if (!idusuario.value) {
+    errors.general = "Espera un momento mientras creamos tu cuenta...";
+    return;
+  }
   fileInput.value && fileInput.value.click();
 }
 
-// 📂 Subir foto (mantenido, solo limpiamos error foto antes)
+// Subir foto inmediatamente al backend (usando idusuario)
 async function uploadFoto(e) {
   const file = e.target.files[0];
   if (!file) return;
 
-  // limpiamos mensaje previo
+  if (!idusuario.value) {
+    errors.general = "Aún no se ha creado la cuenta del profesor.";
+    return;
+  }
+
   fe.foto = "";
 
   const fd = new FormData();
-  fd.append("idusuario", idusuario);
+  fd.append("idusuario", idusuario.value);
   fd.append("foto", file);
 
   try {
@@ -351,50 +457,31 @@ async function uploadFoto(e) {
   }
 }
 
-// 📂 Cargar datos desde backend (igual)
-async function loadProfile() {
-  try {
-    const { data } = await api.get(`/register/profesor/show/${idusuario}`);
-    Object.assign(form, data.user);
-    fotoUrl.value = data.user.foto_url;
-  } catch (err) {
-    console.error(
-      "❌ Error cargando perfil profesor:",
-      err.response?.data || err
-    );
-    errors.general = "No se pudo cargar los datos del profesor.";
-  }
-}
-
-// ✅ Validar campos obligatorios (nuevo)
+// =========================
+//  Validación
+// =========================
 function validateAll() {
-  // Foto obligatoria
   fe.foto = !fotoUrl.value ? "La foto es obligatoria." : "";
 
-  // Título profesional
   fe.especialidad = !form.especialidad
     ? "El título profesional es obligatorio."
     : "";
 
-  // Bio mínima de 20 caracteres
   fe.bio = !form.bio
     ? "La descripción es obligatoria."
     : form.bio.length < 20
     ? "Mínimo 20 caracteres."
     : "";
 
-  // Dirección mínima
   fe.direccion = !form.direccion
     ? "La dirección es obligatoria."
     : form.direccion.length < 5
     ? "La dirección es muy corta."
     : "";
 
-  // País obligatorio
   fe.pais = !form.pais ? "Debes ingresar el país." : "";
 }
 
-// ✅ Botón deshabilitado hasta que todo lo obligatorio esté OK
 const canSubmit = computed(() => {
   return (
     !!fotoUrl.value &&
@@ -407,14 +494,32 @@ const canSubmit = computed(() => {
   );
 });
 
-// 📂 Guardar cambios (ajustado a las nuevas validaciones)
+// =========================
+//  Botones
+// =========================
+function volver() {
+  // volver al paso de crear cuenta (sin romper historial)
+  router.push({ name: "register" });
+}
+
+function cancelarRegistro() {
+  // limpiar todo el flujo de profesor y mandar a login
+  registroProfesorStore.reset();
+  router.push({ name: "login" });
+}
+
+// Guardar perfil profesor y finalizar registro
 async function onSubmit() {
-  // Validamos obligatorios al presionar el botón
   validateAll();
 
   const hasErrors = Object.values(fe).some((msg) => !!msg);
   if (hasErrors || !canSubmit.value) {
     errors.general = "Por favor completa los campos obligatorios.";
+    return;
+  }
+
+  if (!idusuario.value) {
+    errors.general = "No se detectó el usuario profesor. Recarga la página.";
     return;
   }
 
@@ -424,12 +529,29 @@ async function onSubmit() {
 
   try {
     await api.post("/register/profesor", {
-      idusuario,
-      ...form,
+      idusuario: idusuario.value,
+      especialidad: form.especialidad,
+      bio: form.bio,
+      direccion: form.direccion,
+      pais: form.pais,
+      empresa: form.empresa,
+      cargo: form.cargo,
+      fecha_inicio: form.fecha_inicio,
+      fecha_fin: form.fecha_fin,
+      detalles: form.detalles,
+      linkedin_url: form.linkedin_url,
+      github_url: form.github_url,
+      web_url: form.web_url,
     });
 
-    successMsg.value = "Perfil guardado correctamente.";
-    setTimeout(() => router.replace({ name: "login" }), 1000);
+    successMsg.value = "Perfil docente guardado correctamente.";
+
+    // Registro completo → limpiamos flujo profesor
+    registroProfesorStore.reset();
+
+    setTimeout(() => {
+      router.push({ name: "login" });
+    }, 800);
   } catch (e) {
     console.error("❌ Error guardando perfil:", e.response || e);
     errors.general = e?.response?.data?.message || "No se pudo guardar.";
@@ -439,7 +561,7 @@ async function onSubmit() {
 }
 
 onMounted(() => {
-  loadProfile();
+  crearUsuarioDesdeStore();
 });
 </script>
 
