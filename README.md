@@ -1,4 +1,4 @@
-# Quasar App (broasteria-crispycrujiente)
+# Quasar App (educate)
 
 A Quasar Project
 
