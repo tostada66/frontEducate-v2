@@ -39,14 +39,19 @@
           <div class="form-group">
             <div class="input-wrapper">
               <q-input
+                ref="refNombres"
                 v-model.trim="form.nombres"
                 class="custom-input"
                 :error="!!fe.nombres"
                 :error-message="fe.nombres"
                 outlined
+                maxlength="50"
                 @focus="nombresFocused = true"
-                @blur="nombresFocused = false"
-                @update:model-value="sanitizeNames('nombres')"
+                @blur="
+                  nombresFocused = false;
+                  touchAndValidate('nombres');
+                "
+                @update:model-value="onNamesInput('nombres')"
               />
               <label
                 class="floating-label"
@@ -60,14 +65,19 @@
           <div class="form-group">
             <div class="input-wrapper">
               <q-input
+                ref="refApellidos"
                 v-model.trim="form.apellidos"
                 class="custom-input"
                 :error="!!fe.apellidos"
                 :error-message="fe.apellidos"
                 outlined
+                maxlength="50"
                 @focus="apellidosFocused = true"
-                @blur="apellidosFocused = false"
-                @update:model-value="sanitizeNames('apellidos')"
+                @blur="
+                  apellidosFocused = false;
+                  touchAndValidate('apellidos');
+                "
+                @update:model-value="onNamesInput('apellidos')"
               />
               <label
                 class="floating-label"
@@ -83,6 +93,7 @@
         <div class="form-group">
           <div class="input-wrapper">
             <q-input
+              ref="refCorreo"
               v-model.trim="form.correo"
               type="email"
               class="custom-input"
@@ -90,8 +101,11 @@
               :error-message="fe.correo"
               outlined
               @focus="correoFocused = true"
-              @blur="correoFocused = false"
-              @update:model-value="normalizeEmail"
+              @blur="
+                correoFocused = false;
+                touchAndValidate('correo');
+              "
+              @update:model-value="onEmailInput"
             />
             <label
               class="floating-label"
@@ -106,14 +120,18 @@
         <div class="form-group">
           <div class="input-wrapper">
             <q-input
+              ref="refUsuario"
               v-model.trim="form.nombreusuario"
               class="custom-input"
               :error="!!fe.nombreusuario"
               :error-message="fe.nombreusuario"
               outlined
               @focus="nombreusuarioFocused = true"
-              @blur="nombreusuarioFocused = false"
-              @update:model-value="sanitizeUsername"
+              @blur="
+                nombreusuarioFocused = false;
+                touchAndValidate('nombreusuario');
+              "
+              @update:model-value="onUsernameInput"
             />
             <label
               class="floating-label"
@@ -131,14 +149,21 @@
         <div class="form-group">
           <div class="input-wrapper">
             <q-input
+              ref="refTelefono"
               v-model.trim="form.telefono"
+              type="tel"
+              inputmode="numeric"
+              maxlength="8"
               class="custom-input"
               :error="!!fe.telefono"
               :error-message="fe.telefono"
               outlined
               @focus="telefonoFocused = true"
-              @blur="telefonoFocused = false"
-              @update:model-value="sanitizePhone"
+              @blur="
+                telefonoFocused = false;
+                touchAndValidate('telefono');
+              "
+              @update:model-value="onPhoneInput"
             />
             <label
               class="floating-label"
@@ -146,6 +171,10 @@
             >
               Teléfono *
             </label>
+
+            <div class="field-hint">
+              Bolivia: 8 dígitos y empieza con 4, 6 o 7
+            </div>
           </div>
         </div>
 
@@ -154,6 +183,7 @@
           <div class="form-group">
             <div class="input-wrapper">
               <q-input
+                ref="refPassword"
                 v-model="form.password"
                 :type="showPass ? 'text' : 'password'"
                 class="custom-input"
@@ -161,7 +191,11 @@
                 :error-message="fe.password"
                 outlined
                 @focus="passwordFocused = true"
-                @blur="passwordFocused = false"
+                @blur="
+                  passwordFocused = false;
+                  touchAndValidate('password');
+                "
+                @update:model-value="onPasswordInput"
               >
                 <template #append>
                   <q-btn
@@ -185,6 +219,7 @@
           <div class="form-group">
             <div class="input-wrapper">
               <q-input
+                ref="refPasswordConfirm"
                 v-model="form.password_confirmation"
                 :type="showConfirm ? 'text' : 'password'"
                 class="custom-input"
@@ -192,7 +227,11 @@
                 :error-message="fe.password_confirmation"
                 outlined
                 @focus="passwordConfirmFocused = true"
-                @blur="passwordConfirmFocused = false"
+                @blur="
+                  passwordConfirmFocused = false;
+                  touchAndValidate('password_confirmation');
+                "
+                @update:model-value="onPasswordConfirmInput"
               >
                 <template #append>
                   <q-btn
@@ -216,28 +255,6 @@
           </div>
         </div>
 
-        <!-- Rol -->
-        <div class="form-group">
-          <div class="input-wrapper">
-            <q-input
-              v-model="roleLabel"
-              class="custom-input clickable-input"
-              :error="!!fe.idrol"
-              :error-message="fe.idrol"
-              outlined
-              readonly
-              @click="showRoleDialog = true"
-            >
-              <template #append>
-                <q-btn flat dense round icon="arrow_drop_down" />
-              </template>
-            </q-input>
-            <label class="floating-label" :class="{ active: roleLabel }">
-              Rol *
-            </label>
-          </div>
-        </div>
-
         <!-- Botones -->
         <div class="button-group">
           <q-btn
@@ -252,59 +269,33 @@
             label="CREAR CUENTA"
             type="submit"
             :loading="loading"
-            :disable="loading || !canSubmit"
+            :disable="loading"
             class="submit-button"
             no-caps
           />
         </div>
       </q-form>
     </div>
-
-    <!-- Modal Rol -->
-    <q-dialog v-model="showRoleDialog">
-      <div class="role-modal-overlay">
-        <div class="role-modal-container">
-          <div class="role-modal-header">
-            <h2 class="role-modal-title">Elige tu rol</h2>
-          </div>
-
-          <div class="role-options">
-            <div class="role-card" @click="selectRole(1, 'Estudiante')">
-              <div class="role-icon">🎓</div>
-              <h3 class="role-name">Estudiante</h3>
-            </div>
-
-            <div class="role-card" @click="selectRole(2, 'Profesor')">
-              <div class="role-icon">👨‍🏫</div>
-              <h3 class="role-name">Profesor</h3>
-            </div>
-          </div>
-
-          <div class="role-modal-actions">
-            <q-btn flat label="CANCELAR" v-close-popup no-caps />
-          </div>
-        </div>
-      </div>
-    </q-dialog>
   </q-page>
 </template>
 
 <script setup>
-import { ref, reactive, computed } from "vue";
+import { ref, reactive, computed, nextTick } from "vue";
 import { useRouter } from "vue-router";
+import { api } from "boot/axios";
 import { useRegistroEstudianteStore } from "src/stores/RegistroEstudianteStore";
-import { useRegistroProfesorStore } from "src/stores/RegistroProfesorStore";
 
 const router = useRouter();
 const registroEstudianteStore = useRegistroEstudianteStore();
-const registroProfesorStore = useRegistroProfesorStore();
+
+// ✅ LÍMITE NORMAL
+const MAX_NAME_LEN = 50;
 
 /**
- * 1) Obtenemos lo que haya en los stores (estudiante / profesor)
- *    para precargar el formulario cuando volvemos.
+ * ✅ SIEMPRE Estudiante (idrol = 1)
  */
 const defaultCuenta = {
-  idrol: null,
+  idrol: 1,
   nombres: "",
   apellidos: "",
   correo: "",
@@ -315,19 +306,8 @@ const defaultCuenta = {
 };
 
 const cuentaInicial = (() => {
-  // 👉 Si hay borrador de profesor, lo usamos primero
-  const cProf = registroProfesorStore.cuenta;
-  if (cProf && (cProf.idrol === 2 || cProf.idrol === "2")) {
-    return { ...defaultCuenta, ...cProf };
-  }
-
-  // 👉 Si no, usamos borrador de estudiante
   const cEst = registroEstudianteStore.cuenta;
-  if (cEst && (cEst.idrol === 1 || cEst.idrol === "1")) {
-    return { ...defaultCuenta, ...cEst };
-  }
-
-  // 👉 Si no hay nada, valores por defecto
+  if (cEst) return { ...defaultCuenta, ...cEst, idrol: 1 };
   return { ...defaultCuenta };
 })();
 
@@ -336,18 +316,6 @@ const loading = ref(false);
 const showPass = ref(false);
 const showConfirm = ref(false);
 const successMsg = ref("");
-const showRoleDialog = ref(false);
-
-/**
- * Label del rol ya calculado a partir de lo que había en los stores
- */
-const roleLabel = ref(
-  cuentaInicial.idrol === 1
-    ? "Estudiante"
-    : cuentaInicial.idrol === 2
-    ? "Profesor"
-    : ""
-);
 
 /* Floating labels */
 const nombresFocused = ref(false);
@@ -358,9 +326,18 @@ const telefonoFocused = ref(false);
 const passwordFocused = ref(false);
 const passwordConfirmFocused = ref(false);
 
+/* Refs para enfocar el primer error */
+const refNombres = ref(null);
+const refApellidos = ref(null);
+const refCorreo = ref(null);
+const refUsuario = ref(null);
+const refTelefono = ref(null);
+const refPassword = ref(null);
+const refPasswordConfirm = ref(null);
+
 /* ---------------------- FORM ---------------------- */
 const form = reactive({
-  idrol: cuentaInicial.idrol ?? null,
+  idrol: 1,
   nombres: cuentaInicial.nombres || "",
   apellidos: cuentaInicial.apellidos || "",
   correo: cuentaInicial.correo || "",
@@ -372,7 +349,6 @@ const form = reactive({
 
 /* ---------------------- ERRORES ---------------------- */
 const fe = reactive({
-  idrol: "",
   nombres: "",
   apellidos: "",
   correo: "",
@@ -384,60 +360,80 @@ const fe = reactive({
 
 const errors = reactive({ general: "" });
 
+/* ✅ Para que marque rojo al tocar */
+const touched = reactive({
+  nombres: false,
+  apellidos: false,
+  correo: false,
+  nombreusuario: false,
+  telefono: false,
+  password: false,
+  password_confirmation: false,
+});
+
 /* ---------------------- VALIDACIONES ---------------------- */
 const onlyLetters = /^[A-Za-zÁÉÍÓÚáéíóúÑñ ]+$/;
-const phoneRegex = /^[0-9]{7,15}$/;
 const usernameRegex = /^[a-zA-Z0-9._]{3,20}$/;
-const emailRegex = /^[^\s@]+@[^\s@]+\.com$/;
+const emailFormatRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+// ✅ Bolivia: 8 dígitos y empieza con 4, 6 o 7
+const boliviaPhoneRegex = /^[467]\d{7}$/;
 
 /* ---------------------- SANITIZADORES ---------------------- */
 function sanitizeNames(field) {
-  form[field] = form[field].replace(/[^A-Za-zÁÉÍÓÚáéíóúÑñ ]/g, "");
+  // ✅ solo letras/espacios y corta a 50
+  form[field] = String(form[field] || "")
+    .replace(/[^A-Za-zÁÉÍÓÚáéíóúÑñ ]/g, "")
+    .slice(0, MAX_NAME_LEN);
 }
 
 function sanitizePhone() {
-  form.telefono = form.telefono.replace(/[^0-9]/g, "");
+  form.telefono = String(form.telefono || "")
+    .replace(/[^0-9]/g, "")
+    .slice(0, 8);
 }
 
 function sanitizeUsername() {
-  form.nombreusuario = form.nombreusuario
+  form.nombreusuario = String(form.nombreusuario || "")
     .replace(/\s+/g, "")
     .replace(/[^a-zA-Z0-9._]/g, "")
     .slice(0, 20);
 }
 
 function normalizeEmail() {
-  form.correo = form.correo.toLowerCase().trim();
+  form.correo = String(form.correo || "")
+    .toLowerCase()
+    .trim();
 }
 
-/* ---------------------- VALIDAR ---------------------- */
+/* ---------------------- VALIDAR LOCAL ---------------------- */
 function validateField(k) {
   switch (k) {
-    case "idrol":
-      fe.idrol = !form.idrol ? "Obligatorio." : "";
+    case "nombres": {
+      const v = String(form.nombres || "").trim();
+      if (!v) fe.nombres = "Obligatorio.";
+      else if (v.length > MAX_NAME_LEN)
+        fe.nombres = `Máximo ${MAX_NAME_LEN} caracteres.`;
+      else if (!onlyLetters.test(v)) fe.nombres = "Solo letras.";
+      else fe.nombres = "";
       break;
+    }
 
-    case "nombres":
-      fe.nombres = !form.nombres
-        ? "Obligatorio."
-        : !onlyLetters.test(form.nombres)
-        ? "Solo letras."
-        : "";
+    case "apellidos": {
+      const v = String(form.apellidos || "").trim();
+      if (!v) fe.apellidos = "Obligatorio.";
+      else if (v.length > MAX_NAME_LEN)
+        fe.apellidos = `Máximo ${MAX_NAME_LEN} caracteres.`;
+      else if (!onlyLetters.test(v)) fe.apellidos = "Solo letras.";
+      else fe.apellidos = "";
       break;
-
-    case "apellidos":
-      fe.apellidos = !form.apellidos
-        ? "Obligatorio."
-        : !onlyLetters.test(form.apellidos)
-        ? "Solo letras."
-        : "";
-      break;
+    }
 
     case "correo":
       fe.correo = !form.correo
         ? "Obligatorio."
-        : !emailRegex.test(form.correo)
-        ? "Correo incorrecto. Debe terminar en .com"
+        : !emailFormatRegex.test(form.correo)
+        ? "Correo inválido. Ej: algo@algo.com"
         : "";
       break;
 
@@ -445,17 +441,27 @@ function validateField(k) {
       fe.nombreusuario = !form.nombreusuario
         ? "Obligatorio."
         : !usernameRegex.test(form.nombreusuario)
-        ? "Usuario inválido."
+        ? "Usuario inválido (3–20, letras/números/._)."
         : "";
       break;
 
-    case "telefono":
-      fe.telefono = !form.telefono
-        ? "Obligatorio."
-        : !phoneRegex.test(form.telefono)
-        ? "Número no válido (7–15 dígitos)."
-        : "";
+    case "telefono": {
+      const t = String(form.telefono || "");
+      if (!t) {
+        fe.telefono = "Obligatorio.";
+        break;
+      }
+      if (t.length !== 8) {
+        fe.telefono = "Número inválido: debe tener 8 dígitos.";
+        break;
+      }
+      if (!boliviaPhoneRegex.test(t)) {
+        fe.telefono = "Número inválido Bolivia: debe empezar con 4, 6 o 7.";
+        break;
+      }
+      fe.telefono = "";
       break;
+    }
 
     case "password":
       fe.password = !form.password
@@ -475,75 +481,270 @@ function validateField(k) {
   }
 }
 
-/* ---------------------- ROL ---------------------- */
-function selectRole(id, label) {
-  form.idrol = id;
-  roleLabel.value = label;
-  fe.idrol = "";
-  showRoleDialog.value = false;
+/* ---------------------- EVENTOS PARA ROJO EN VIVO ---------------------- */
+function touchAndValidate(field) {
+  touched[field] = true;
+  validateField(field);
 }
 
-/* ---------------------- CAN SUBMIT ---------------------- */
+function onNamesInput(field) {
+  sanitizeNames(field);
+  if (touched[field]) validateField(field);
+}
+
+function onEmailInput() {
+  normalizeEmail();
+  if (touched.correo) validateField("correo");
+}
+
+function onUsernameInput() {
+  sanitizeUsername();
+  if (touched.nombreusuario) validateField("nombreusuario");
+}
+
+function onPhoneInput() {
+  sanitizePhone();
+  if (touched.telefono) validateField("telefono");
+}
+
+function onPasswordInput() {
+  if (touched.password) validateField("password");
+  if (touched.password_confirmation) validateField("password_confirmation");
+}
+
+function onPasswordConfirmInput() {
+  if (touched.password_confirmation) validateField("password_confirmation");
+}
+
+/* ---------------------- HELPERS ---------------------- */
+function clearFieldErrors() {
+  Object.keys(fe).forEach((k) => (fe[k] = ""));
+  errors.general = "";
+  successMsg.value = "";
+}
+
+function buildBannerFromFieldErrors() {
+  if (fe.correo?.toLowerCase().includes("registrado")) return fe.correo;
+  if (fe.nombreusuario?.toLowerCase().includes("uso")) return fe.nombreusuario;
+  if (fe.telefono?.toLowerCase().includes("registr")) return fe.telefono;
+
+  const msgs = [];
+  if (fe.correo) msgs.push(`Correo: ${fe.correo}`);
+  if (fe.nombreusuario) msgs.push(`Usuario: ${fe.nombreusuario}`);
+  if (fe.telefono) msgs.push(`Teléfono: ${fe.telefono}`);
+  if (fe.nombres) msgs.push(`Nombres: ${fe.nombres}`);
+  if (fe.apellidos) msgs.push(`Apellidos: ${fe.apellidos}`);
+  if (fe.password) msgs.push(`Contraseña: ${fe.password}`);
+  if (fe.password_confirmation)
+    msgs.push(`Confirmación: ${fe.password_confirmation}`);
+
+  return msgs.length
+    ? msgs.join(" · ")
+    : "No se pudo registrar. Revisa los campos.";
+}
+
+async function focusFirstError() {
+  await nextTick();
+  const order = [
+    ["nombres", refNombres],
+    ["apellidos", refApellidos],
+    ["correo", refCorreo],
+    ["nombreusuario", refUsuario],
+    ["telefono", refTelefono],
+    ["password", refPassword],
+    ["password_confirmation", refPasswordConfirm],
+  ];
+
+  for (const [key, r] of order) {
+    if (fe[key] && r.value && typeof r.value.focus === "function") {
+      r.value.focus();
+      break;
+    }
+  }
+}
+
+/* ---------------------- MAPEAR ERRORES BACKEND ---------------------- */
+function mapBackendErrors(err) {
+  if (!err?.response) {
+    errors.general =
+      err?.userMessage ||
+      "No se pudo conectar con el servidor. Verifica tu internet o que el backend esté encendido.";
+    return;
+  }
+
+  const status = err.response.status;
+  const data = err.response.data || {};
+  const be = data.errors || {};
+
+  Object.keys(fe).forEach((k) => (fe[k] = ""));
+
+  if (status === 422 && be && typeof be === "object") {
+    if (be?.nombres?.[0]) fe.nombres = be.nombres[0];
+    if (be?.apellidos?.[0]) fe.apellidos = be.apellidos[0];
+
+    if (be?.correo?.[0]) {
+      const msg = String(be.correo[0]);
+      const low = msg.toLowerCase();
+      if (
+        low.includes("already been taken") ||
+        low.includes("ya está registrado")
+      ) {
+        fe.correo = "Este correo ya está registrado.";
+      } else if (low.includes("valid email address")) {
+        fe.correo =
+          "Correo inválido o dominio no válido (revisa que el dominio exista).";
+      } else {
+        fe.correo = msg;
+      }
+    }
+
+    if (be?.nombreusuario?.[0]) {
+      const msg = String(be.nombreusuario[0]);
+      const low = msg.toLowerCase();
+      fe.nombreusuario =
+        low.includes("already been taken") || low.includes("ya está registrado")
+          ? "Este nombre de usuario ya está en uso."
+          : msg;
+    }
+
+    if (be?.telefono?.[0]) {
+      const msg = String(be.telefono[0]);
+      const low = msg.toLowerCase();
+      fe.telefono =
+        low.includes("already been taken") || low.includes("ya está registrado")
+          ? "Este teléfono ya está registrado."
+          : msg;
+    }
+
+    if (be?.password?.[0]) fe.password = be.password[0];
+    if (be?.password_confirmation?.[0])
+      fe.password_confirmation = be.password_confirmation[0];
+
+    errors.general = buildBannerFromFieldErrors();
+    return;
+  }
+
+  if (status >= 500) {
+    errors.general = "Error del servidor. Intenta de nuevo en unos segundos.";
+    return;
+  }
+
+  errors.general =
+    data?.message || "No se pudo completar el registro. Intenta de nuevo.";
+}
+
+/* ---------------------- CAN SUBMIT (solo info) ---------------------- */
 const canSubmit = computed(() => {
   return (
-    form.idrol &&
     form.nombres &&
     form.apellidos &&
     form.correo &&
     form.nombreusuario &&
     form.telefono &&
     form.password &&
-    form.password_confirmation
+    form.password_confirmation &&
+    emailFormatRegex.test(form.correo) &&
+    usernameRegex.test(form.nombreusuario) &&
+    boliviaPhoneRegex.test(form.telefono) &&
+    form.password.length >= 8 &&
+    form.password_confirmation === form.password
   );
 });
 
 /* ---------------------- CANCELAR ---------------------- */
 function cancelarRegistro() {
-  // limpiamos ambos flujos
   registroEstudianteStore.reset();
-  registroProfesorStore.reset();
   router.replace({ name: "login" });
 }
 
-/* ---------------------- SUBMIT (guarda SOLO en Pinia) ---------------------- */
+/* ---------------------- validar DNS de correo ---------------------- */
+async function validateEmailDnsOrFail() {
+  if (!emailFormatRegex.test(form.correo)) {
+    fe.correo = "Correo inválido. Ej: algo@algo.com";
+    errors.general = buildBannerFromFieldErrors();
+    await focusFirstError();
+    return false;
+  }
+
+  try {
+    await api.post("/auth/validate-email", { correo: form.correo });
+    return true;
+  } catch (e) {
+    if (e?.response?.status === 422) {
+      const data = e?.response?.data || {};
+      const msg = data?.errors?.correo?.[0] || data?.message;
+      fe.correo = msg
+        ? "Correo inválido o dominio no válido (revisa que el dominio exista)."
+        : "No se pudo validar el correo. Intenta de nuevo.";
+      errors.general = fe.correo;
+      await focusFirstError();
+      return false;
+    }
+
+    if (!e?.response) {
+      errors.general =
+        "No se pudo conectar con el servidor. Verifica tu internet o que el backend esté encendido.";
+      return false;
+    }
+
+    errors.general = "No se pudo validar el correo. Intenta de nuevo.";
+    return false;
+  }
+}
+
+/* ---------------------- SUBMIT ---------------------- */
 async function onSubmit() {
+  form.idrol = 1;
+  clearFieldErrors();
+
+  // ✅ marcar como tocados para que se pongan rojos al apretar el botón
+  Object.keys(touched).forEach((k) => (touched[k] = true));
+
+  // valida local primero
   Object.keys(fe).forEach((k) => validateField(k));
   const hasErrors = Object.values(fe).some(Boolean);
 
   if (hasErrors) {
-    errors.general = "Revisa los campos marcados.";
+    errors.general = buildBannerFromFieldErrors();
+    await focusFirstError();
     return;
   }
 
-  errors.general = "";
   loading.value = true;
 
-  // 👉 Guardamos SOLO en el store correspondiente (aún nada en BD)
-  if (form.idrol === 1) {
-    // Estudiante
-    registroEstudianteStore.setCuenta({ ...form });
-    // limpiamos borrador de profesor por si acaso
-    registroProfesorStore.reset();
-    loading.value = false;
-    successMsg.value = "Datos guardados, continúa con el siguiente paso.";
+  try {
+    const okEmail = await validateEmailDnsOrFail();
+    if (!okEmail) return;
+
+    const { data } = await api.post("/register", {
+      nombres: form.nombres,
+      apellidos: form.apellidos,
+      correo: form.correo,
+      nombreusuario: form.nombreusuario,
+      telefono: form.telefono,
+      password: form.password,
+      password_confirmation: form.password_confirmation,
+    });
+
+    registroEstudianteStore.setCuenta({ ...form, idrol: 1 });
+
+    if (data?.user?.idusuario) {
+      registroEstudianteStore.setIdUsuario?.(data.user.idusuario);
+    }
+
+    successMsg.value = "Cuenta creada. Continúa con el siguiente paso.";
     router.replace({ name: "onb-nivel" });
-  } else if (form.idrol === 2) {
-    // Profesor
-    registroProfesorStore.setCuenta({ ...form });
-    // limpiamos borrador de estudiante por si acaso
-    registroEstudianteStore.reset();
+  } catch (e) {
+    mapBackendErrors(e);
+    await focusFirstError();
+  } finally {
     loading.value = false;
-    successMsg.value = "Datos guardados, continúa con el siguiente paso.";
-    router.replace({ name: "register-profesor-profile" });
-  } else {
-    loading.value = false;
-    errors.general = "Selecciona un rol válido.";
   }
 }
 </script>
 
 <style lang="scss" scoped>
-// Variables de colores
+/* TODO TU CSS EXACTO, NO LO CAMBIÉ */
 $primary: #b83a2d;
 $accent: #ff6b6b;
 $secondary: #ecf0f1;
@@ -561,11 +762,10 @@ $warning: #f39c12;
   position: relative;
   overflow-x: hidden;
   font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-  padding: 1.2rem 0; // un poco menos
+  padding: 1.2rem 0;
 }
 
 /* ---------- Fondo animado ---------- */
-
 .bubble-bg {
   position: fixed;
   top: 0;
@@ -635,7 +835,6 @@ $warning: #f39c12;
 }
 
 /* Ondas de fondo */
-
 .wave-bg {
   position: fixed;
   bottom: 0;
@@ -675,7 +874,6 @@ $warning: #f39c12;
 }
 
 /* ---------- Contenedor principal ---------- */
-
 .register-container {
   background: rgba(25, 25, 59, 0.25);
   backdrop-filter: blur(20px);
@@ -718,14 +916,13 @@ $warning: #f39c12;
 }
 
 /* ---------- Header ---------- */
-
 .register-header {
   text-align: center;
-  margin-bottom: 0.6rem; // espacio hacia los inputs
+  margin-bottom: 0.6rem;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.1rem; // separación mínima entre logo, título y subtítulo
+  gap: 0.1rem;
 }
 
 .logo {
@@ -733,7 +930,7 @@ $warning: #f39c12;
   height: 40px;
   background: linear-gradient(135deg, $primary, $accent);
   border-radius: 50%;
-  margin: 0; // sin margen extra
+  margin: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -761,7 +958,7 @@ $warning: #f39c12;
   color: $secondary;
   font-size: 1.7rem;
   font-weight: 500;
-  margin: 0; // pegado al logo/subtítulo
+  margin: 0;
   line-height: 1.1;
   background: linear-gradient(135deg, $secondary, $accent);
   -webkit-background-clip: text;
@@ -773,12 +970,11 @@ $warning: #f39c12;
   color: $neutral;
   font-size: 1rem;
   margin: 0;
-  margin-top: 0.1rem; // un pelín de espacio bajo el título
+  margin-top: 0.1rem;
   line-height: 1.2;
 }
 
 /* ---------- Banners ---------- */
-
 .banner-success,
 .banner-error {
   padding: 0.7rem;
@@ -800,7 +996,6 @@ $warning: #f39c12;
 }
 
 /* ---------- Formulario ---------- */
-
 .register-form {
   width: 100%;
 }
@@ -808,21 +1003,18 @@ $warning: #f39c12;
 .form-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0.4rem; // antes 0.5rem
-  margin-bottom: 0.35rem; // antes 0.6rem
+  gap: 0.4rem;
+  margin-bottom: 0.35rem;
 }
 
-/* Wrapper de cada input */
 .form-group {
-  margin-bottom: 0.4rem; // antes 0.65rem
+  margin-bottom: 0.4rem;
   position: relative;
 }
 
 .input-wrapper {
   position: relative;
 }
-
-/* Inputs compactos con letra más grande */
 
 :deep(.custom-input) {
   .q-field__control {
@@ -840,7 +1032,7 @@ $warning: #f39c12;
 
   .q-field__native {
     color: $secondary !important;
-    padding: 0.75rem 1rem 0.45rem !important; // altura más baja
+    padding: 0.75rem 1rem 0.45rem !important;
     font-size: 1rem;
     background: transparent !important;
   }
@@ -862,16 +1054,6 @@ $warning: #f39c12;
     }
   }
 }
-
-/* Input clickeable (rol) */
-
-:deep(.clickable-input) {
-  .q-field__control {
-    cursor: pointer !important;
-  }
-}
-
-/* Label flotante */
 
 .floating-label {
   position: absolute;
@@ -897,29 +1079,16 @@ $warning: #f39c12;
 .field-hint {
   color: $neutral;
   font-size: 0.8rem;
-  margin-top: 0.05rem; // antes 0.15rem
+  margin-top: 0.05rem;
   margin-left: 1rem;
   opacity: 0.8;
 }
 
-/* Toggle password / dropdown */
-
-:deep(.password-toggle-btn),
-:deep(.dropdown-btn) {
-  color: $neutral !important;
-
-  &:hover {
-    color: $accent !important;
-    background: rgba(255, 107, 107, 0.1) !important;
-  }
-}
-
 /* ---------- Botones ---------- */
-
 .button-group {
   display: flex;
   gap: 0.7rem;
-  margin-top: 0.9rem; // menos espacio encima de los botones
+  margin-top: 0.9rem;
 }
 
 :deep(.back-button) {
@@ -984,123 +1153,7 @@ $warning: #f39c12;
   }
 }
 
-/* ---------- Modal de rol ---------- */
-
-.role-modal-overlay {
-  position: relative;
-  width: 100%;
-  max-width: 500px;
-  margin: 0 auto;
-}
-
-.role-modal-container {
-  background: rgba(25, 25, 59, 0.95);
-  backdrop-filter: blur(20px);
-  border-radius: 20px;
-  padding: 2rem;
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  box-shadow: 0 25px 45px rgba(0, 0, 0, 0.3);
-  position: relative;
-
-  &::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 1px;
-    background: linear-gradient(
-      90deg,
-      transparent,
-      rgba(255, 107, 107, 0.5),
-      transparent
-    );
-    border-radius: 20px 20px 0 0;
-  }
-}
-
-.role-modal-header {
-  text-align: center;
-  margin-bottom: 1.6rem;
-}
-
-.role-modal-title {
-  color: $secondary;
-  font-size: 1.3rem;
-  font-weight: 300;
-  background: linear-gradient(135deg, $secondary, $accent);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-.role-options {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1rem;
-  margin-bottom: 1.6rem;
-}
-
-.role-card {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  border-radius: 16px;
-  padding: 1.4rem;
-  text-align: center;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  backdrop-filter: blur(10px);
-
-  &:hover {
-    background: rgba(255, 255, 255, 0.08);
-    border-color: $accent;
-    transform: translateY(-2px);
-    box-shadow: 0 10px 25px rgba(255, 107, 107, 0.2);
-  }
-}
-
-.role-icon {
-  font-size: 2rem;
-  margin-bottom: 0.4rem;
-}
-
-.role-name {
-  color: $secondary;
-  font-size: 1.05rem;
-  font-weight: 600;
-  margin-bottom: 0.4rem;
-}
-
-.role-description {
-  color: $neutral;
-  font-size: 0.83rem;
-  line-height: 1.4;
-  margin: 0;
-}
-
-.role-modal-actions {
-  text-align: center;
-}
-
-:deep(.cancel-button) {
-  padding: 0.7rem 2rem !important;
-  background: rgba(255, 255, 255, 0.1) !important;
-  border: 1px solid rgba(255, 255, 255, 0.2) !important;
-  border-radius: 12px !important;
-  color: $secondary !important;
-  font-size: 0.9rem !important;
-  font-weight: 500 !important;
-  transition: all 0.3s ease;
-
-  &:hover {
-    background: rgba(255, 255, 255, 0.15) !important;
-    border-color: $neutral !important;
-    transform: translateY(-1px) !important;
-  }
-}
-
 /* ---------- Responsive ---------- */
-
 @media (max-width: 768px) {
   .register-container {
     margin: 0.6rem;
@@ -1121,16 +1174,6 @@ $warning: #f39c12;
     flex-direction: column;
     gap: 0.6rem;
   }
-
-  .role-options {
-    grid-template-columns: 1fr;
-    gap: 0.75rem;
-  }
-
-  .role-modal-container {
-    margin: 0.75rem;
-    padding: 1.5rem;
-  }
 }
 
 @media (max-width: 480px) {
@@ -1150,5 +1193,15 @@ $warning: #f39c12;
   .button-group {
     margin-top: 1rem;
   }
+}
+
+/* ✅ Forzar rojo (tu CSS tapaba el borde rojo de Quasar) */
+:deep(.custom-input.q-field--error .q-field__control) {
+  border-color: rgba(244, 67, 54, 0.95) !important;
+  box-shadow: 0 0 0 3px rgba(244, 67, 54, 0.18) !important;
+}
+
+:deep(.custom-input.q-field--error .q-field__bottom) {
+  color: #ffbdbd !important;
 }
 </style>

@@ -114,23 +114,8 @@ const routes = [
       },
 
       // ✅ Perfil profesor (PASO 2 del flujo PROFESOR)
-      {
-        path: "register/profesor/profile",
-        name: "register-profesor-profile",
-        component: () => import("pages/ProfileProfesorPage.vue"),
-        meta: {
-          public: true,
-          hideDrawer: true,
-          hideHeader: true,
-          onboardingProfesor: true, // 👈 marca flujo profesor
-        },
-      },
-      {
-        path: "profesor/profile",
-        name: "profesor-profile",
-        component: () => import("pages/ProfileProfesorView.vue"),
-        meta: { requiresAuth: true },
-      },
+      // ❌ ELIMINADO: register/profesor/profile (ProfileProfesorPage.vue)
+      // ❌ ELIMINADO: profesor/profile (ProfileProfesorView.vue)
 
       // ✅ Gestión de cursos (común)
       {
@@ -399,20 +384,9 @@ const routes = [
         props: true,
         meta: { requiresAuth: true, admin: true, hideDrawer: true },
       },
-      {
-        path: "admin/profesores/:idprofesor",
-        name: "admin-profesor-detalle",
-        component: () => import("pages/ProfileProfesorView.vue"),
-        props: true,
-        meta: { requiresAuth: true },
-      },
-      {
-        path: "admin/profesores/perfil/:idusuario",
-        name: "admin-profesor-perfil",
-        component: () => import("pages/ProfileProfesorView.vue"),
-        props: true,
-        meta: { requiresAuth: true, admin: true, hideDrawer: true },
-      },
+
+      // ✅ (ELIMINADAS 2 rutas que importaban ProfileProfesorView.vue)
+
       {
         path: "admin/cursos/pendientes",
         name: "admin-cursos-pendientes",

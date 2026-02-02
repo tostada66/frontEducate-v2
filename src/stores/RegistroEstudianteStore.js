@@ -5,7 +5,7 @@ const STORAGE_KEY = "registroEstudianteDraft";
 
 function defaultCuenta() {
   return {
-    idrol: null,
+    idrol: 1,
     nombres: "",
     apellidos: "",
     correo: "",
@@ -17,52 +17,40 @@ function defaultCuenta() {
 }
 
 function loadInitialState() {
-  // Por si acaso en SSR
-  if (typeof window === "undefined") {
-    return {
-      cuenta: defaultCuenta(),
-      nivel: null,
-      intereses: [],
-      escuela: "",
-      bio: "",
-    };
-  }
+  const base = {
+    cuenta: defaultCuenta(),
+    idusuario: null,
+    nivel: null,
+    intereses: [],
+    escuela: "",
+    bio: "",
+  };
+
+  if (typeof window === "undefined") return base;
 
   const raw = window.localStorage.getItem(STORAGE_KEY);
-  if (!raw) {
-    return {
-      cuenta: defaultCuenta(),
-      nivel: null,
-      intereses: [],
-      escuela: "",
-      bio: "",
-    };
-  }
+  if (!raw) return base;
 
   try {
     const parsed = JSON.parse(raw);
 
+    const restoredCuenta = {
+      ...defaultCuenta(),
+      ...(parsed.cuenta || {}),
+      idrol: 1,
+    };
+
     return {
-      cuenta: {
-        ...defaultCuenta(),
-        // restauramos TODO lo que había, incluyendo password
-        ...(parsed.cuenta || {}),
-      },
+      cuenta: restoredCuenta,
+      idusuario: parsed.idusuario ?? null,
       nivel: parsed.nivel || null,
       intereses: Array.isArray(parsed.intereses) ? parsed.intereses : [],
-      // nuevos campos para estudiante
       escuela: parsed.escuela || "",
       bio: parsed.bio || "",
     };
   } catch (e) {
     console.error("Error leyendo registroEstudianteDraft:", e);
-    return {
-      cuenta: defaultCuenta(),
-      nivel: null,
-      intereses: [],
-      escuela: "",
-      bio: "",
-    };
+    return base;
   }
 }
 
@@ -70,7 +58,8 @@ function saveDraft(state) {
   if (typeof window === "undefined") return;
 
   const payload = {
-    cuenta: { ...state.cuenta },
+    cuenta: { ...state.cuenta, idrol: 1 },
+    idusuario: state.idusuario ?? null,
     nivel: state.nivel,
     intereses: state.intereses,
     escuela: state.escuela,
@@ -84,42 +73,46 @@ export const useRegistroEstudianteStore = defineStore("registroEstudiante", {
   state: () => loadInitialState(),
 
   actions: {
-    // Guardar / actualizar datos de cuenta
     setCuenta(payload) {
-      this.cuenta = {
-        ...this.cuenta,
-        ...payload,
-      };
+      this.cuenta = { ...this.cuenta, ...payload, idrol: 1 };
       saveDraft(this);
     },
 
-    // Guardar nivel
+    setIdUsuario(idusuario) {
+      this.idusuario = idusuario ?? null;
+      saveDraft(this);
+    },
+
     setNivel(nivel) {
       this.nivel = nivel;
       saveDraft(this);
     },
 
-    // Guardar intereses (array de ids)
     setIntereses(ids) {
       this.intereses = Array.isArray(ids) ? [...ids] : [];
       saveDraft(this);
     },
 
-    // Guardar escuela y bio del estudiante
     setEscuelaBio({ escuela, bio }) {
       this.escuela = escuela ?? "";
       this.bio = bio ?? "";
       saveDraft(this);
     },
 
-    // Limpiar todo el flujo (cuando sales del onboarding o terminas)
     reset() {
       this.cuenta = defaultCuenta();
+      this.idusuario = null;
       this.nivel = null;
       this.intereses = [];
       this.escuela = "";
       this.bio = "";
 
+      if (typeof window !== "undefined") {
+        window.localStorage.removeItem(STORAGE_KEY);
+      }
+    },
+
+    clearDraftOnly() {
       if (typeof window !== "undefined") {
         window.localStorage.removeItem(STORAGE_KEY);
       }

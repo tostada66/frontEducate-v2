@@ -10,7 +10,10 @@
     "format": "prettier --write \"**/*.{js,vue,scss,html,md,json}\" --ignore-path .gitignore",
     "test": "echo \"No test specified\" && exit 0",
     "dev": "quasar dev",
-    "build": "quasar build"
+    "build": "quasar build",
+    "dev:local": "cross-env API_TARGET=local quasar dev",
+    "dev:render": "cross-env API_TARGET=render quasar dev",
+    "dev:lan": "cross-env API_TARGET=lan quasar dev -m capacitor"
   },
   "dependencies": {
     "@quasar/extras": "^1.16.4",
@@ -32,6 +35,7 @@
   "devDependencies": {
     "@quasar/app-vite": "^2.4.0",
     "autoprefixer": "^10.4.2",
+    "cross-env": "^10.1.0",
     "eslint": "^8.57.0",
     "eslint-config-prettier": "^8.1.0",
     "eslint-plugin-vue": "^9.0.0",

@@ -193,9 +193,7 @@ const categoriasSeleccionadas = computed(() => {
 const fileInput = ref(null);
 
 function pickFile() {
-  if (fileInput.value) {
-    fileInput.value.click();
-  }
+  if (fileInput.value) fileInput.value.click();
 }
 
 function previewFoto(e) {
@@ -208,9 +206,10 @@ function previewFoto(e) {
 /* ---------- Cargar datos desde el store + catálogo ---------- */
 async function loadFromDraft() {
   const cuenta = registroStore.cuenta;
+  const idusuario = registroStore.idusuario;
 
-  // Si no hay datos en el store, algo se saltó → volvemos al paso 1
-  if (!cuenta || !cuenta.correo) {
+  // ✅ Si no hay datos o no hay idusuario, volvemos al paso 1
+  if (!cuenta || !cuenta.correo || !idusuario) {
     router.replace({ name: "register" });
     return;
   }
@@ -220,11 +219,11 @@ async function loadFromDraft() {
   form.value.telefono = cuenta.telefono || "";
   form.value.nivelacademico = registroStore.nivel || "";
 
-  // 🔹 Restaurar escuela y bio guardados en el store/localStorage
+  // Restaurar escuela y bio
   form.value.escuela = registroStore.escuela || "";
   form.value.bio = registroStore.bio || "";
 
-  // Cargar catálogo de categorías para mostrar nombres
+  // Cargar catálogo de categorías
   try {
     const { data } = await api.get("/categorias");
     catalogoCategorias.value = data;
@@ -241,12 +240,13 @@ watch(
   }
 );
 
-/* ---------- Guardar TODO usando las rutas existentes ---------- */
+/* ---------- Guardar TODO (SIN volver a /register) ---------- */
 async function saveProfile() {
   const cuenta = registroStore.cuenta;
+  const idusuario = registroStore.idusuario;
 
   // Seguridad: si no viene del flujo, lo mando al primer paso
-  if (!cuenta || !cuenta.correo) {
+  if (!cuenta || !cuenta.correo || !idusuario) {
     router.replace({ name: "register" });
     return;
   }
@@ -254,37 +254,17 @@ async function saveProfile() {
   loading.value = true;
 
   try {
-    // 1) Crear usuario general
-    const { data } = await api.post("/register", {
-      idrol: cuenta.idrol,
-      nombres: cuenta.nombres,
-      apellidos: cuenta.apellidos,
-      correo: cuenta.correo,
-      nombreusuario: cuenta.nombreusuario,
-      telefono: cuenta.telefono,
-      password: cuenta.password,
-      password_confirmation: cuenta.password_confirmation,
-    });
-
-    const idusuario =
-      data.user?.idusuario ?? data.user?.id ?? data.idusuario ?? data.id;
-
-    if (!idusuario) {
-      throw new Error("No se pudo obtener el idusuario del registro.");
-    }
-
-    // 2) Guardar datos del estudiante: nivel + escuela + bio
+    // 1) Guardar datos del estudiante: nivel + escuela + bio
     if (registroStore.nivel) {
       await api.post("/register/estudiante/nivel", {
         idusuario,
         nivelacademico: registroStore.nivel,
-        // usamos lo que está en el store (ya sync con el form)
         escuela: registroStore.escuela || null,
         bio: registroStore.bio || null,
       });
     }
 
-    // 3) Guardar intereses/categorías
+    // 2) Guardar intereses/categorías
     if (registroStore.intereses && registroStore.intereses.length > 0) {
       await api.post("/register/estudiante/intereses", {
         idusuario,
@@ -292,7 +272,7 @@ async function saveProfile() {
       });
     }
 
-    // 4) Subir foto de perfil (si el usuario eligió una)
+    // 3) Subir foto (si eligió)
     if (fotoFile.value) {
       const fdFoto = new FormData();
       fdFoto.append("idusuario", idusuario);
@@ -303,7 +283,7 @@ async function saveProfile() {
       });
     }
 
-    // 5) Limpiar borradores y volver al login
+    // 4) Limpiar borradores y volver al login
     registroStore.reset();
     router.replace({ name: "login" });
   } catch (err) {

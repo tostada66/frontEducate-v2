@@ -3,8 +3,26 @@
 import { configure } from "quasar/wrappers";
 
 export default configure((ctx) => {
-  const API_DEV_PC = "http://127.0.0.1:8000/api"; // cuando pruebas en la PC
-  const API_DEV_LAN = "http://192.168.100.50:8000/api"; // cuando usas APK / emulador
+  // 🖥️ Backend local en tu PC
+  const API_DEV_PC = "http://127.0.0.1:8000/api";
+
+  // 📱 Backend local visto desde celular / emulador (misma red WiFi)
+  const API_DEV_LAN = "http://192.168.100.50:8000/api";
+
+  // 🌐 Backend en Render (producción)
+  const API_RENDER = "https://backeducate.onrender.com/api";
+
+  // ✅ Elegimos backend según comando:
+  // npm run dev:local  -> local PC
+  // npm run dev:render -> Render
+  // npm run dev:lan    -> LAN (capactor)
+  const target =
+    process.env.API_TARGET || (ctx.mode.capacitor ? "lan" : "local");
+
+  let API_URL = API_DEV_PC;
+  if (target === "render") API_URL = API_RENDER;
+  if (target === "lan") API_URL = API_DEV_LAN;
+  if (target === "local") API_URL = API_DEV_PC;
 
   return {
     supportTS: false,
@@ -19,12 +37,7 @@ export default configure((ctx) => {
       vueRouterMode: "hash",
 
       env: {
-        // 👉 si estás en capacitor (APK), usa la IP LAN
-        //    sino, usa el localhost de tu PC
-        API_URL: ctx.mode.capacitor ? API_DEV_LAN : API_DEV_LAN,
-        // si quieres que el navegador de la PC use 127.0.0.1,
-        // cambia la línea de arriba por:
-        // API_URL: ctx.mode.capacitor ? API_DEV_LAN : API_DEV_PC,
+        API_URL, // 👈 esto lo usa axios.js como baseURL
       },
 
       vitePlugins: [],
@@ -35,6 +48,10 @@ export default configure((ctx) => {
       host: "0.0.0.0",
       port: 9000,
       open: true,
+
+      // ✅ El proxy SOLO sirve si tu frontend llama a "/api/..."
+      // Si tu axios usa process.env.API_URL (con http://127... o https://render...),
+      // el proxy ni se usa, pero dejarlo no molesta.
       proxy: {
         "/api": {
           target: "http://127.0.0.1:8000",

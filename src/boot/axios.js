@@ -47,10 +47,24 @@ api.interceptors.response.use(
     const status = error?.response?.status;
     const url = error?.config?.url || "";
 
+    // ✅ Adjuntamos info extra SIN romper el error original de Axios
+    // (para que tus componentes puedan leer error.response.data.errors)
+    error.status = status;
+    error.data = error?.response?.data;
+
+    // Mensaje amigable (NO sobreescribimos error.message)
+    error.userMessage =
+      error?.response?.data?.message ||
+      error?.message ||
+      "Error de red. Intenta de nuevo.";
+
     // 1️⃣ Ignorar 401 del logout
     if (status === 401 && url.includes("/logout")) {
       console.info("[AUTH] Logout ya procesado, ignorando 401.");
-      return Promise.resolve({ data: { message: "Sesión cerrada" } });
+      // devolvemos algo "tipo response" para no romper flujos que esperan res.data
+      return Promise.resolve(
+        error.response || { data: { message: "Sesión cerrada" } }
+      );
     }
 
     // 2️⃣ Cualquier otro 401 → sesión inválida o expirada
@@ -88,14 +102,10 @@ api.interceptors.response.use(
       }
     }
 
-    return Promise.reject({
-      status,
-      data: error?.response?.data,
-      message:
-        error?.response?.data?.message ||
-        error?.message ||
-        "Error de red. Intenta de nuevo.",
-    });
+    // ✅ IMPORTANTE:
+    // devolvemos el MISMO error (AxiosError) para conservar:
+    // error.response, error.response.data, error.response.status, etc.
+    return Promise.reject(error);
   }
 );
 
